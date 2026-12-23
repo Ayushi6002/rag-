@@ -1,0 +1,222 @@
+"""Google Gemini LLMProvider using google-genai with structured output & retry handling."""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from typing import Any
+
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types
+
+from rag.llm.schemas import GeneratedAnswerSchema, LLMResponse
+from rag.logging_utils import get_logger
+
+logger = get_logger("llm.gemini")
+
+_GOOGLE_KEY_PATTERN = re.compile(r"AIza[0-9A-Za-z_\-]{20,}")
+_RETRY_DELAY_RE = re.compile(
+    r"(?:retryDelay['\"]?\s*[:=]\s*['\"]?|retry\s+(?:in|after)\s+)(\d+(?:\.\d+)?)\s*s",
+    re.IGNORECASE,
+)
+
+
+class DailyQuotaExhaustedError(RuntimeError):
+    """Raised when the provider signals daily quota exhaustion (no further retries)."""
+
+
+def is_daily_quota_error(message: str) -> bool:
+    """Detect daily quota exhaustion in a 429 error payload."""
+    lower = message.lower()
+    return (
+        "perday" in lower
+        or "per day" in lower
+        or "daily quota" in lower
+        or "requests per day" in lower
+        or "generaterequestsperday" in lower
+    )
+
+
+def parse_retry_delay_seconds(
+    message: str,
+    *,
+    default_seconds: float,
+    max_seconds: float = 60.0,
+) -> float:
+    """Extract server-suggested retry delay from a 429 error message, capped safely."""
+    m = _RETRY_DELAY_RE.search(message)
+    if not m:
+        return min(default_seconds, max_seconds)
+    try:
+        parsed = float(m.group(1))
+        return max(0.5, min(parsed, max_seconds))
+    except ValueError:
+        return min(default_seconds, max_seconds)
+
+
+def redact_secrets(message: str, api_key: str | None = None) -> str:
+    """Redact API keys from error messages before logging or returning."""
+    safe = message
+    if api_key and len(api_key) >= 6:
+        safe = safe.replace(api_key, "[REDACTED_API_KEY]")
+    return _GOOGLE_KEY_PATTERN.sub("[REDACTED_API_KEY]", safe)
+
+
+def sanitize_schema_for_gemini(schema: Any) -> Any:
+    """Recursively strip 'additionalProperties' so Gemini response_schema accepts it.
+
+    Local Pydantic validation still uses ConfigDict(extra='forbid') strictly.
+    """
+    if isinstance(schema, dict):
+        return {
+            k: sanitize_schema_for_gemini(v)
+            for k, v in schema.items()
+            if k != "additionalProperties"
+        }
+    if isinstance(schema, list):
+        return [sanitize_schema_for_gemini(item) for item in schema]
+    return schema
+
+
+def build_gemini_response_schema() -> dict[str, Any]:
+    """Return Gemini-compatible JSON schema for GeneratedAnswerSchema."""
+    raw_schema = GeneratedAnswerSchema.model_json_schema()
+    sanitized = sanitize_schema_for_gemini(raw_schema)
+    if not isinstance(sanitized, dict):
+        raise ValueError("Sanitized schema must be a JSON object.")
+    return sanitized
+
+
+class GeminiProvider:
+    """Calls Gemini with Pydantic structured JSON output, timeouts, and rate-limit backoff."""
+
+    provider_name = "gemini"
+    is_mock = False
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        model_name: str,
+        temperature: float = 0.0,
+        max_output_tokens: int = 1024,
+        timeout_seconds: int = 60,
+        max_api_retries: int = 2,
+    ) -> None:
+        if not api_key:
+            raise ValueError("GeminiProvider requires a non-empty api_key.")
+        # Keep only for redaction in error strings; never log or serialize it.
+        self._api_key_for_redaction = api_key
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000)),
+        )
+        self.model_name = model_name
+        self.temperature = temperature
+        self.max_output_tokens = max_output_tokens
+        self.timeout_seconds = timeout_seconds
+        self.max_api_retries = max_api_retries
+        self._response_schema = build_gemini_response_schema()
+
+    def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+        config = types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            temperature=self.temperature,
+            max_output_tokens=self.max_output_tokens,
+            response_mime_type="application/json",
+            response_json_schema=self._response_schema,
+            thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
+        )
+
+        last_exc: Exception | None = None
+        for attempt in range(self.max_api_retries + 1):
+            t0 = time.perf_counter()
+            try:
+                response = self._client.models.generate_content(
+                    model=self.model_name,
+                    contents=user_prompt,
+                    config=config,
+                )
+                latency_ms = (time.perf_counter() - t0) * 1000.0
+                raw_text = response.text or "{}"
+                parsed = GeneratedAnswerSchema.model_validate(json.loads(raw_text))
+
+                usage = getattr(response, "usage_metadata", None)
+                prompt_toks = int(getattr(usage, "prompt_token_count", 0) or 0)
+                comp_toks = int(getattr(usage, "candidates_token_count", 0) or 0)
+                total_toks = int(
+                    getattr(usage, "total_token_count", prompt_toks + comp_toks) or 0
+                )
+
+                return LLMResponse(
+                    structured=parsed,
+                    provider=self.provider_name,
+                    model=self.model_name,
+                    is_mock=False,
+                    latency_ms=round(latency_ms, 1),
+                    prompt_tokens=prompt_toks,
+                    completion_tokens=comp_toks,
+                    total_tokens=total_toks,
+                )
+            except genai_errors.APIError as exc:
+                last_exc = exc
+                code = getattr(exc, "code", None)
+                status = getattr(exc, "status", None)
+                safe_msg = redact_secrets(str(exc), self._api_key_for_redaction)
+                is_transient = code in {429, 500, 502, 503, 504}
+                if code == 429 and is_daily_quota_error(safe_msg):
+                    logger.error("Gemini daily quota exhausted: %s", safe_msg[:400])
+                    raise DailyQuotaExhaustedError(
+                        f"Gemini daily quota exhausted (http=429): {safe_msg[:300]}"
+                    ) from exc
+                if is_transient and attempt < self.max_api_retries:
+                    default_backoff = 2.0 ** (attempt + 1)
+                    backoff = (
+                        parse_retry_delay_seconds(safe_msg, default_seconds=default_backoff)
+                        if code == 429
+                        else default_backoff
+                    )
+                    logger.warning(
+                        "Gemini transient API error (http=%s status=%s): %s | "
+                        "retrying in %.1fs (%d/%d)",
+                        code,
+                        status,
+                        safe_msg[:300],
+                        backoff,
+                        attempt + 1,
+                        self.max_api_retries,
+                    )
+                    time.sleep(backoff)
+                    continue
+                logger.error(
+                    "Gemini API error (http=%s status=%s): %s",
+                    code,
+                    status,
+                    safe_msg[:500],
+                )
+                raise RuntimeError(
+                    f"Gemini API error (http={code}, status={status}): {safe_msg[:300]}"
+                ) from exc
+            except TimeoutError as exc:
+                last_exc = exc
+                safe_msg = redact_secrets(str(exc), self._api_key_for_redaction)
+                if attempt < self.max_api_retries:
+                    backoff = 1.5 * (attempt + 1)
+                    logger.warning(
+                        "Gemini request timeout: %s | retrying in %.1fs (%d/%d)",
+                        safe_msg[:200],
+                        backoff,
+                        attempt + 1,
+                        self.max_api_retries,
+                    )
+                    time.sleep(backoff)
+                    continue
+                logger.error("Gemini request timeout exhausted: %s", safe_msg[:300])
+                raise RuntimeError(f"Gemini request timeout: {safe_msg[:300]}") from exc
+
+        if last_exc is not None:
+            safe_msg = redact_secrets(str(last_exc), self._api_key_for_redaction)
+            raise RuntimeError(f"Gemini generation failed: {safe_msg[:300]}") from last_exc
+        raise RuntimeError("Gemini generation failed unexpectedly.")

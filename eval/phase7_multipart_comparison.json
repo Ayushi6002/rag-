@@ -1,0 +1,106 @@
+{
+  "before": {
+    "recall_at_5": 0.9333,
+    "mrr": 0.9111,
+    "mean_latency_ms": 2573.7,
+    "p95_latency_ms": 2751.6,
+    "full_hits": 13,
+    "total_questions": 15,
+    "crowding_events": 0,
+    "failures": [
+      {
+        "id": "q12",
+        "category": "multi_doc",
+        "query": "What share of U.S. workers have tasks exposed to large language models and what are the productivity gains of generative AI at work?",
+        "recall_at_5": 0.5,
+        "mrr": 0.3333,
+        "missing": [
+          "brynjolfsson_2023_genai_at_work_arxiv p.[28, 29]"
+        ],
+        "top5_docs": [
+          "gen_ai_as_a_general_purpose_technology:p.15",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.3",
+          "eloundou_2023_gpts_are_gpts:p.1",
+          "eloundou_2023_gpts_are_gpts:p.4",
+          "gen_ai_as_a_general_purpose_technology:p.17"
+        ]
+      },
+      {
+        "id": "q13",
+        "category": "multi_doc",
+        "query": "How is faithfulness evaluated in RAGAS and how does RAG-Sequence retrieve passages?",
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "missing": [
+          "lewis_2020_rag p.[2, 3, 4]"
+        ],
+        "top5_docs": [
+          "es_2023_ragas:p.2",
+          "es_2023_ragas:p.1",
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.1",
+          "es_2023_ragas:p.3"
+        ]
+      }
+    ]
+  },
+  "after": {
+    "recall_at_5": 0.9667,
+    "mrr": 0.8889,
+    "full_hits": 14,
+    "total_questions": 15,
+    "mean_latency_ms": 979.7,
+    "p95_latency_ms": 1605.1,
+    "split_queries": [
+      {
+        "id": "q12",
+        "sub_queries": [
+          "What share of U.S. workers have tasks exposed to large language models?",
+          "what are the productivity gains of generative AI at work?"
+        ],
+        "recall_at_5": 0.5,
+        "mrr": 0.3333,
+        "top5": [
+          "gen_ai_as_a_general_purpose_technology:p.15",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.21",
+          "eloundou_2023_gpts_are_gpts:p.1",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.35",
+          "eloundou_2023_gpts_are_gpts:p.24"
+        ]
+      },
+      {
+        "id": "q13",
+        "sub_queries": [
+          "How is faithfulness evaluated in RAGAS?",
+          "how does RAG-Sequence retrieve passages?"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "top5": [
+          "es_2023_ragas:p.5",
+          "lewis_2020_rag:p.2",
+          "es_2023_ragas:p.3",
+          "lewis_2020_rag:p.3",
+          "es_2023_ragas:p.2"
+        ]
+      }
+    ],
+    "failures": [
+      {
+        "id": "q12",
+        "missing": [
+          "brynjolfsson_2023_genai_at_work_arxiv p.[28, 29]"
+        ],
+        "recall_at_5": 0.5,
+        "top5": [
+          "gen_ai_as_a_general_purpose_technology:p.15",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.21",
+          "eloundou_2023_gpts_are_gpts:p.1",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.35",
+          "eloundou_2023_gpts_are_gpts:p.24"
+        ]
+      }
+    ],
+    "v2_alternate_page_notes": []
+  }
+}

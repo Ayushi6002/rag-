@@ -1,0 +1,2732 @@
+{
+  "doc_id": "ho_2020_ddpm",
+  "title": "Denoising Diffusion Probabilistic Models",
+  "authors": [
+    "Jonathan Ho",
+    "Ajay Jain",
+    "Pieter Abbeel"
+  ],
+  "source_path": "E:\\rcp\\rag\\data\\raw\\ho_2020_denoising_diffusion.pdf",
+  "source_filename": "ho_2020_denoising_diffusion.pdf",
+  "sha256": "aee5e07a802e8dfd2a386374c94fd61d1d056cb7e1e0fec4f28e8120ff5d8505",
+  "page_count": 25,
+  "abstract": "",
+  "keywords": [],
+  "blocks": [
+    {
+      "block_id": "b_0001",
+      "block_type": "heading",
+      "section": "Abstract",
+      "page": 1,
+      "text": "Abstract",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0002",
+      "block_type": "paragraph",
+      "section": "Abstract",
+      "page": 1,
+      "text": "We present high quality image synthesis results using diffusion probabilistic models, a class of latent variable models inspired by considerations from nonequilibrium thermodynamics. Our best results are obtained by training on a weighted variational bound designed according to a novel connection between diffusion probabilistic models and denoising score matching with Langevin dynamics, and our models naturally admit a progressive lossy decompression scheme that can be interpreted as a generalization of autoregressive decoding. On the unconditional CIFAR10 dataset, we obtain an Inception score of 9.46 and a state-of-the-art FID score of 3.17. On 256x256 LSUN, we obtain sample quality similar to ProgressiveGAN. Our implementation is available at https://github.com/hojonathanho/diffusion.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0003",
+      "block_type": "heading",
+      "section": "1 Introduction",
+      "page": 1,
+      "text": "1 Introduction",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0004",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 1,
+      "text": "Deep generative models of all kinds have recently exhibited high quality samples in a wide variety of data modalities. Generative adversarial networks (GANs), autoregressive models, ﬂows, and variational autoencoders (VAEs) have synthesized striking image and audio samples [14, 27, 3, 58, 38, 25, 10, 32, 44, 57, 26, 33, 45], and there have been remarkable advances in energy-based modeling and score matching that have produced images comparable to those of GANs [11, 55].",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0005",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 1,
+      "text": "Figure 1: Generated samples on CelebA-HQ 256 × 256 (left) and unconditional CIFAR10 (right)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0006",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 1,
+      "text": "34th Conference on Neural Information Processing Systems (NeurIPS 2020), Vancouver, Canada.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0007",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "p✓(xt−1|xt)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0008",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "xT −! · · · −! xt −−−−−! xt−1 −! · · · −! x0",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0009",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "!",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0010",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "q(xt|xt−1)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0011",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "Figure 2: The directed graphical model considered in this work.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0012",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "This paper presents progress in diffusion probabilistic models [53]. A diffusion probabilistic model (which we will call a “diffusion model” for brevity) is a parameterized Markov chain trained using variational inference to produce samples matching the data after ﬁnite time. Transitions of this chain are learned to reverse a diffusion process, which is a Markov chain that gradually adds noise to the data in the opposite direction of sampling until signal is destroyed. When the diffusion consists of small amounts of Gaussian noise, it is sufﬁcient to set the sampling chain transitions to conditional Gaussians too, allowing for a particularly simple neural network parameterization.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0013",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "Diffusion models are straightforward to deﬁne and efﬁcient to train, but to the best of our knowledge, there has been no demonstration that they are capable of generating high quality samples. We show that diffusion models actually are capable of generating high quality samples, sometimes better than the published results on other types of generative models (Section 4). In addition, we show that a certain parameterization of diffusion models reveals an equivalence with denoising score matching over multiple noise levels during training and with annealed Langevin dynamics during sampling (Section 3.2) [55, 61]. We obtained our best sample quality results using this parameterization (Section 4.2), so we consider this equivalence to be one of our primary contributions.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0014",
+      "block_type": "paragraph",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "Despite their sample quality, our models do not have competitive log likelihoods compared to other likelihood-based models (our models do, however, have log likelihoods better than the large estimates annealed importance sampling has been reported to produce for energy based models and score matching [11, 55]). We ﬁnd that the majority of our models’ lossless codelengths are consumed to describe imperceptible image details (Section 4.3). We present a more reﬁned analysis of this phenomenon in the language of lossy compression, and we show that the sampling procedure of diffusion models is a type of progressive decoding that resembles autoregressive decoding along a bit ordering that vastly generalizes what is normally possible with autoregressive models.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0015",
+      "block_type": "heading",
+      "section": "2 Background",
+      "page": 2,
+      "text": "2 Background",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0016",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "R",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0017",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "Diffusion models [53] are latent variable models of the form pθ(x0) :=",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0018",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "pθ(x0:T ) dx1:T , where x1, . . . , xT are latents of the same dimensionality as the data x0 ∼q(x0). The joint distribution pθ(x0:T ) is called the reverse process, and it is deﬁned as a Markov chain with learned Gaussian transitions starting at p(xT ) = N(xT ; 0, I):",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0019",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "T Y",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0020",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "pθ(x0:T ) := p(xT )",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0021",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "pθ(xt−1|xt), pθ(xt−1|xt) := N(xt−1; µθ(xt, t), Σθ(xt, t)) (1)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0022",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "t=1",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0023",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "What distinguishes diffusion models from other types of latent variable models is that the approximate posterior q(x1:T |x0), called the forward process or diffusion process, is ﬁxed to a Markov chain that gradually adds Gaussian noise to the data according to a variance schedule β1, . . . , βT :",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0024",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "Training is performed by optimizing the usual variational bound on negative log likelihood:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0025",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "The forward process variances βt can be learned by reparameterization [33] or held constant as hyperparameters, and expressiveness of the reverse process is ensured in part by the choice of Gaussian conditionals in pθ(xt−1|xt), because both processes have the same functional form when βt are small [53]. A notable property of the forward process is that it admits sampling xt at an arbitrary timestep t in closed form: using the notation αt := 1 −βt and ¯αt := Qt",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0026",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "s=1 αs, we have",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0027",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "q(xt|x0) = N(xt; √¯αtx0, (1 −¯αt)I) (4)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0028",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 2,
+      "text": "2",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0029",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "Efﬁcient training is therefore possible by optimizing random terms of L with stochastic gradient descent. Further improvements come from variance reduction by rewriting L (3) as:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0030",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "DKL(q(xT |x0) ∥p(xT )) | {z } LT",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0031",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "DKL(q(xt−1|xt, x0) ∥pθ(xt−1|xt)) | {z } Lt−1",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0032",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "(See Appendix A for details. The labels on the terms are used in Section 3.) Equation (5) uses KL divergence to directly compare pθ(xt−1|xt) against forward process posteriors, which are tractable when conditioned on x0:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0033",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "q(xt−1|xt, x0) = N(xt−1; ˜µt(xt, x0), ˜βtI), (6)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0034",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "√¯αt−1βt",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0035",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "√αt(1 −¯αt−1)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0036",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "1 −¯αt xt and ˜βt := 1 −¯αt−1",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0037",
+      "block_type": "paragraph",
+      "section": "2 Background",
+      "page": 3,
+      "text": "Consequently, all KL divergences in Eq. (5) are comparisons between Gaussians, so they can be calculated in a Rao-Blackwellized fashion with closed form expressions instead of high variance Monte Carlo estimates.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0038",
+      "block_type": "heading",
+      "section": "3 Diffusion models and denoising autoencoders",
+      "page": 3,
+      "text": "3 Diffusion models and denoising autoencoders",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0039",
+      "block_type": "paragraph",
+      "section": "3 Diffusion models and denoising autoencoders",
+      "page": 3,
+      "text": "Diffusion models might appear to be a restricted class of latent variable models, but they allow a large number of degrees of freedom in implementation. One must choose the variances βt of the forward process and the model architecture and Gaussian distribution parameterization of the reverse process. To guide our choices, we establish a new explicit connection between diffusion models and denoising score matching (Section 3.2) that leads to a simpliﬁed, weighted variational bound objective for diffusion models (Section 3.4). Ultimately, our model design is justiﬁed by simplicity and empirical results (Section 4). Our discussion is categorized by the terms of Eq. (5).",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0040",
+      "block_type": "heading",
+      "section": "3.1 Forward process and LT",
+      "page": 3,
+      "text": "3.1 Forward process and LT",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0041",
+      "block_type": "paragraph",
+      "section": "3.1 Forward process and LT",
+      "page": 3,
+      "text": "We ignore the fact that the forward process variances βt are learnable by reparameterization and instead ﬁx them to constants (see Section 4 for details). Thus, in our implementation, the approximate posterior q has no learnable parameters, so LT is a constant during training and can be ignored.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0042",
+      "block_type": "heading",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "3.2 Reverse process and L1:T −1",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0043",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "Now we discuss our choices in pθ(xt−1|xt) = N(xt−1; µθ(xt, t), Σθ(xt, t)) for 1 < t ≤T. First, we set Σθ(xt, t) = σ2",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0044",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "t I to untrained time dependent constants. Experimentally, both σ2",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0045",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "t = βt and σ2",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0046",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "t = ˜βt = 1−¯αt−1",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0047",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "1−¯αt βt had similar results. The ﬁrst choice is optimal for x0 ∼N(0, I), and the second is optimal for x0 deterministically set to one point. These are the two extreme choices corresponding to upper and lower bounds on reverse process entropy for data with coordinatewise unit variance [53].",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0048",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "Second, to represent the mean µθ(xt, t), we propose a speciﬁc parameterization motivated by the following analysis of Lt. With pθ(xt−1|xt) = N(xt−1; µθ(xt, t), σ2",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0049",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "t I), we can write:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0050",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 3,
+      "text": "where C is a constant that does not depend on θ. So, we see that the most straightforward parameterization of µθ is a model that predicts ˜µt, the forward process posterior mean. However, we can expand Eq. (8) further by reparameterizing Eq. (4) as xt(x0, ϵ) = √¯αtx0 + √1 −¯αtϵ for ϵ ∼N(0, I) and applying the forward process posterior formula (7):",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0051",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "Algorithm 1 Training",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0052",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "1: repeat 2: x0 ∼q(x0) 3: t ∼Uniform({1, . . . , T}) 4: ϵ ∼N(0, I) 5: Take gradient descent step on",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0053",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "Equation (10) reveals that µθ must predict 1 √αt",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0054",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "Algorithm 2 Sampling",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0055",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "1: xT ∼N(0, I) 2: for t = T, . . . , 1 do 3: z ∼N(0, I) if t > 1, else z = 0",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0056",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "+ σtz 5: end for 6: return x0",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0057",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "given xt. Since xt is available as input to the model, we may choose the parameterization",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0058",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "where ϵθ is a function approximator intended to predict ϵ from xt. To sample xt−1 ∼pθ(xt−1|xt) is",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0059",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "+σtz, where z ∼N(0, I). The complete sampling procedure, Algorithm 2, resembles Langevin dynamics with ϵθ as a learned gradient of the data density. Furthermore, with the parameterization (11), Eq. (10) simpliﬁes to:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0060",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "which resembles denoising score matching over multiple noise scales indexed by t [55]. As Eq. (12) is equal to (one term of) the variational bound for the Langevin-like reverse process (11), we see that optimizing an objective resembling denoising score matching is equivalent to using variational inference to ﬁt the ﬁnite-time marginal of a sampling chain resembling Langevin dynamics.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0061",
+      "block_type": "paragraph",
+      "section": "3.2 Reverse process and L1:T −1",
+      "page": 4,
+      "text": "To summarize, we can train the reverse process mean function approximator µθ to predict ˜µt, or by modifying its parameterization, we can train it to predict ϵ. (There is also the possibility of predicting x0, but we found this to lead to worse sample quality early in our experiments.) We have shown that the ϵ-prediction parameterization both resembles Langevin dynamics and simpliﬁes the diffusion model’s variational bound to an objective that resembles denoising score matching. Nonetheless, it is just another parameterization of pθ(xt−1|xt), so we verify its effectiveness in Section 4 in an ablation where we compare predicting ϵ against predicting ˜µt.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0062",
+      "block_type": "heading",
+      "section": "3.3 Data scaling, reverse process decoder, and L0",
+      "page": 4,
+      "text": "3.3 Data scaling, reverse process decoder, and L0",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0063",
+      "block_type": "paragraph",
+      "section": "3.3 Data scaling, reverse process decoder, and L0",
+      "page": 4,
+      "text": "We assume that image data consists of integers in {0, 1, . . . , 255} scaled linearly to [−1, 1]. This ensures that the neural network reverse process operates on consistently scaled inputs starting from the standard normal prior p(xT ). To obtain discrete log likelihoods, we set the last term of the reverse process to an independent discrete decoder derived from the Gaussian N(x0; µθ(x1, 1), σ2",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0064",
+      "block_type": "paragraph",
+      "section": "3.3 Data scaling, reverse process decoder, and L0",
+      "page": 4,
+      "text": "1I):",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0065",
+      "block_type": "paragraph",
+      "section": "3.3 Data scaling, reverse process decoder, and L0",
+      "page": 4,
+      "text": "\u001a∞ if x = 1 x + 1 255 if x < 1 δ−(x) =",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0066",
+      "block_type": "paragraph",
+      "section": "3.3 Data scaling, reverse process decoder, and L0",
+      "page": 4,
+      "text": "\u001a−∞ if x = −1 x − 1 255 if x > −1",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0067",
+      "block_type": "paragraph",
+      "section": "3.3 Data scaling, reverse process decoder, and L0",
+      "page": 4,
+      "text": "where D is the data dimensionality and the i superscript indicates extraction of one coordinate. (It would be straightforward to instead incorporate a more powerful decoder like a conditional autoregressive model, but we leave that to future work.) Similar to the discretized continuous distributions used in VAE decoders and autoregressive models [34, 52], our choice here ensures that the variational bound is a lossless codelength of discrete data, without need of adding noise to the data or incorporating the Jacobian of the scaling operation into the log likelihood. At the end of sampling, we display µθ(x1, 1) noiselessly.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0068",
+      "block_type": "heading",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 4,
+      "text": "3.4 Simpliﬁed training objective",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0069",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 4,
+      "text": "With the reverse process and decoder deﬁned above, the variational bound, consisting of terms derived from Eqs. (12) and (13), is clearly differentiable with respect to θ and is ready to be employed for",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0070",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 4,
+      "text": "4",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0071",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "Table 1: CIFAR10 results. NLL measured in bits/dim.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0072",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "Model IS FID NLL Test (Train)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0073",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "Table 2: Unconditional CIFAR10 reverse process parameterization and training objective ablation. Blank entries were unstable to train and generated poor samples with out-ofrange scores.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0074",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "Conditional",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0075",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "EBM [11] 8.30 37.9 JEM [17] 8.76 38.4 BigGAN [3] 9.22 14.73 StyleGAN2 + ADA (v1) [29] 10.06 2.67",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0076",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "Diffusion (original) [53] ≤5.40 Gated PixelCNN [59] 4.60 65.93 3.03 (2.90) Sparse Transformer [7] 2.80 PixelIQN [43] 5.29 49.46 EBM [11] 6.78 38.2 NCSNv2 [56] 31.75 NCSN [55] 8.87±0.12 25.32 SNGAN [39] 8.22±0.05 21.7 SNGAN-DDLS [4] 9.09±0.10 15.42 StyleGAN2 + ADA (v1) [29] 9.74 ± 0.05 3.26 Ours (L, ﬁxed isotropic Σ) 7.67±0.13 13.51 ≤3.70 (3.69) Ours (Lsimple) 9.46±0.11 3.17 ≤3.75 (3.72)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0077",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "L, learned diagonal Σ 7.28±0.10 23.69 L, ﬁxed isotropic Σ 8.06±0.09 13.22 ∥˜µ −˜µθ∥2 – –",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0078",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "ϵ prediction (ours)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0079",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "L, learned diagonal Σ – – L, ﬁxed isotropic Σ 7.67±0.13 13.51 ∥˜ϵ −ϵθ∥2 (Lsimple) 9.46±0.11 3.17",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0080",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "training. However, we found it beneﬁcial to sample quality (and simpler to implement) to train on the following variant of the variational bound:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0081",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "where t is uniform between 1 and T. The t = 1 case corresponds to L0 with the integral in the discrete decoder deﬁnition (13) approximated by the Gaussian probability density function times the bin width, ignoring σ2",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0082",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "1 and edge effects. The t > 1 cases correspond to an unweighted version of Eq. (12), analogous to the loss weighting used by the NCSN denoising score matching model [55]. (LT does not appear because the forward process variances βt are ﬁxed.) Algorithm 1 displays the complete training procedure with this simpliﬁed objective.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0083",
+      "block_type": "paragraph",
+      "section": "3.4 Simpliﬁed training objective",
+      "page": 5,
+      "text": "Since our simpliﬁed objective (14) discards the weighting in Eq. (12), it is a weighted variational bound that emphasizes different aspects of reconstruction compared to the standard variational bound [18, 22]. In particular, our diffusion process setup in Section 4 causes the simpliﬁed objective to down-weight loss terms corresponding to small t. These terms train the network to denoise data with very small amounts of noise, so it is beneﬁcial to down-weight them so that the network can focus on more difﬁcult denoising tasks at larger t terms. We will see in our experiments that this reweighting leads to better sample quality.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0084",
+      "block_type": "heading",
+      "section": "4 Experiments",
+      "page": 5,
+      "text": "4 Experiments",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0085",
+      "block_type": "paragraph",
+      "section": "4 Experiments",
+      "page": 5,
+      "text": "We set T = 1000 for all experiments so that the number of neural network evaluations needed during sampling matches previous work [53, 55]. We set the forward process variances to constants increasing linearly from β1 = 10−4 to βT = 0.02. These constants were chosen to be small relative to data scaled to [−1, 1], ensuring that reverse and forward processes have approximately the same functional form while keeping the signal-to-noise ratio at xT as small as possible (LT = DKL(q(xT |x0) ∥N(0, I)) ≈10−5 bits per dimension in our experiments).",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0086",
+      "block_type": "paragraph",
+      "section": "4 Experiments",
+      "page": 5,
+      "text": "To represent the reverse process, we use a U-Net backbone similar to an unmasked PixelCNN++ [52, 48] with group normalization throughout [66]. Parameters are shared across time, which is speciﬁed to the network using the Transformer sinusoidal position embedding [60]. We use self-attention at the 16 × 16 feature map resolution [63, 60]. Details are in Appendix B.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0087",
+      "block_type": "heading",
+      "section": "4.1 Sample quality",
+      "page": 5,
+      "text": "4.1 Sample quality",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0088",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 5,
+      "text": "Table 1 shows Inception scores, FID scores, and negative log likelihoods (lossless codelengths) on CIFAR10. With our FID score of 3.17, our unconditional model achieves better sample quality than most models in the literature, including class conditional models. Our FID score is computed with respect to the training set, as is standard practice; when we compute it with respect to the test set, the score is 5.24, which is still better than many of the training set FID scores in the literature.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0089",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 5,
+      "text": "5",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0090",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 6,
+      "text": "Figure 3: LSUN Church samples. FID=7.89 Figure 4: LSUN Bedroom samples. FID=4.90",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0091",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 6,
+      "text": "Algorithm 3 Sending x0",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0092",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 6,
+      "text": "Algorithm 4 Receiving",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0093",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 6,
+      "text": "1: Send xT ∼q(xT |x0) using p(xT ) 2: for t = T −1, . . . , 2, 1 do 3: Send xt ∼q(xt|xt+1, x0) using pθ(xt|xt+1) 4: end for 5: Send x0 using pθ(x0|x1)",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0094",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 6,
+      "text": "1: Receive xT using p(xT ) 2: for t = T −1, . . . , 1, 0 do 3: Receive xt using pθ(xt|xt+1) 4: end for 5: return x0",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0095",
+      "block_type": "paragraph",
+      "section": "4.1 Sample quality",
+      "page": 6,
+      "text": "We ﬁnd that training our models on the true variational bound yields better codelengths than training on the simpliﬁed objective, as expected, but the latter yields the best sample quality. See Fig. 1 for CIFAR10 and CelebA-HQ 256 × 256 samples, Fig. 3 and Fig. 4 for LSUN 256 × 256 samples [71], and Appendix D for more.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0096",
+      "block_type": "heading",
+      "section": "4.2 Reverse process parameterization and training objective ablation",
+      "page": 6,
+      "text": "4.2 Reverse process parameterization and training objective ablation",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0097",
+      "block_type": "paragraph",
+      "section": "4.2 Reverse process parameterization and training objective ablation",
+      "page": 6,
+      "text": "In Table 2, we show the sample quality effects of reverse process parameterizations and training objectives (Section 3.2). We ﬁnd that the baseline option of predicting ˜µ works well only when trained on the true variational bound instead of unweighted mean squared error, a simpliﬁed objective akin to Eq. (14). We also see that learning reverse process variances (by incorporating a parameterized diagonal Σθ(xt) into the variational bound) leads to unstable training and poorer sample quality compared to ﬁxed variances. Predicting ϵ, as we proposed, performs approximately as well as predicting ˜µ when trained on the variational bound with ﬁxed variances, but much better when trained with our simpliﬁed objective.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0098",
+      "block_type": "heading",
+      "section": "4.3 Progressive coding",
+      "page": 6,
+      "text": "4.3 Progressive coding",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0099",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 6,
+      "text": "Table 1 also shows the codelengths of our CIFAR10 models. The gap between train and test is at most 0.03 bits per dimension, which is comparable to the gaps reported with other likelihood-based models and indicates that our diffusion model is not overﬁtting (see Appendix D for nearest neighbor visualizations). Still, while our lossless codelengths are better than the large estimates reported for energy based models and score matching using annealed importance sampling [11], they are not competitive with other types of likelihood-based generative models [7].",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0100",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 6,
+      "text": "Since our samples are nonetheless of high quality, we conclude that diffusion models have an inductive bias that makes them excellent lossy compressors. Treating the variational bound terms L1 +· · ·+LT as rate and L0 as distortion, our CIFAR10 model with the highest quality samples has a rate of 1.78 bits/dim and a distortion of 1.97 bits/dim, which amounts to a root mean squared error of 0.95 on a scale from 0 to 255. More than half of the lossless codelength describes imperceptible distortions.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0101",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 6,
+      "text": "Progressive lossy compression We can probe further into the rate-distortion behavior of our model by introducing a progressive lossy code that mirrors the form of Eq. (5): see Algorithms 3 and 4, which assume access to a procedure, such as minimal random coding [19, 20], that can transmit a sample x ∼q(x) using approximately DKL(q(x) ∥p(x)) bits on average for any distributions p and q, for which only p is available to the receiver beforehand. When applied to x0 ∼q(x0), Algorithms 3 and 4 transmit xT , . . . , x0 in sequence using a total expected codelength equal to Eq. (5). The receiver,",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0102",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 6,
+      "text": "6",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0103",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "at any time t, has the partial information xt fully available and can progressively estimate:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0104",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "due to Eq. (4). (A stochastic reconstruction x0 ∼pθ(x0|xt) is also valid, but we do not consider it here because it makes distortion more difﬁcult to evaluate.) Figure 5 shows the resulting ratedistortion plot on the CIFAR10 test set. At each time t, the distortion is calculated as the root mean squared error",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0105",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "p",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0106",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "∥x0 −ˆx0∥2/D, and the rate is calculated as the cumulative number of bits received so far at time t. The distortion decreases steeply in the low-rate region of the rate-distortion plot, indicating that the majority of the bits are indeed allocated to imperceptible distortions.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0107",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "Figure 5: Unconditional CIFAR10 test set rate-distortion vs. time. Distortion is measured in root mean squared error on a [0, 255] scale. See Table 4 for details.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0108",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "Progressive generation We also run a progressive unconditional generation process given by progressive decompression from random bits. In other words, we predict the result of the reverse process, ˆx0, while sampling from the reverse process using Algorithm 2. Figures 6 and 10 show the resulting sample quality of ˆx0 over the course of the reverse process. Large scale image features appear ﬁrst and details appear last. Figure 7 shows stochastic predictions x0 ∼pθ(x0|xt) with xt frozen for various t. When t is small, all but ﬁne details are preserved, and when t is large, only large scale features are preserved. Perhaps these are hints of conceptual compression [18].",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0109",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "Figure 6: Unconditional CIFAR10 progressive generation (ˆx0 over time, from left to right). Extended samples and sample quality metrics over time in the appendix (Figs. 10 and 14).",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0110",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "Figure 7: When conditioned on the same latent, CelebA-HQ 256 × 256 samples share high-level attributes. Bottom-right quadrants are xt, and other quadrants are samples from pθ(x0|xt).",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0111",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "Connection to autoregressive decoding Note that the variational bound (5) can be rewritten as:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0112",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "\" X",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0113",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "#",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0114",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "L = DKL(q(xT ) ∥p(xT )) + Eq",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0115",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "(See Appendix A for a derivation.) Now consider setting the diffusion process length T to the dimensionality of the data, deﬁning the forward process so that q(xt|x0) places all probability mass on x0 with the ﬁrst t coordinates masked out (i.e. q(xt|xt−1) masks out the tth coordinate), setting p(xT ) to place all mass on a blank image, and, for the sake of argument, taking pθ(xt−1|xt) to",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0116",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 7,
+      "text": "7",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0117",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 8,
+      "text": "Figure 8: Interpolations of CelebA-HQ 256x256 images with 500 timesteps of diffusion.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0118",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 8,
+      "text": "be a fully expressive conditional distribution. With these choices, DKL(q(xT ) ∥p(xT )) = 0, and minimizing DKL(q(xt−1|xt) ∥pθ(xt−1|xt)) trains pθ to copy coordinates t + 1, . . . , T unchanged and to predict the tth coordinate given t + 1, . . . , T. Thus, training pθ with this particular diffusion is training an autoregressive model.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0119",
+      "block_type": "paragraph",
+      "section": "4.3 Progressive coding",
+      "page": 8,
+      "text": "We can therefore interpret the Gaussian diffusion model (2) as a kind of autoregressive model with a generalized bit ordering that cannot be expressed by reordering data coordinates. Prior work has shown that such reorderings introduce inductive biases that have an impact on sample quality [38], so we speculate that the Gaussian diffusion serves a similar purpose, perhaps to greater effect since Gaussian noise might be more natural to add to images compared to masking noise. Moreover, the Gaussian diffusion length is not restricted to equal the data dimension; for instance, we use T = 1000, which is less than the dimension of the 32 × 32 × 3 or 256 × 256 × 3 images in our experiments. Gaussian diffusions can be made shorter for fast sampling or longer for model expressiveness.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0120",
+      "block_type": "heading",
+      "section": "4.4 Interpolation",
+      "page": 8,
+      "text": "4.4 Interpolation",
+      "heading_level": 2,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0121",
+      "block_type": "paragraph",
+      "section": "4.4 Interpolation",
+      "page": 8,
+      "text": "We can interpolate source images x0, x′",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0122",
+      "block_type": "paragraph",
+      "section": "4.4 Interpolation",
+      "page": 8,
+      "text": "0 ∼q(x0) in latent space using q as a stochastic encoder, xt, x′",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0123",
+      "block_type": "paragraph",
+      "section": "4.4 Interpolation",
+      "page": 8,
+      "text": "t ∼q(xt|x0), then decoding the linearly interpolated latent ¯xt = (1 −λ)x0 + λx′",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0124",
+      "block_type": "paragraph",
+      "section": "4.4 Interpolation",
+      "page": 8,
+      "text": "0 into image space by the reverse process, ¯x0 ∼p(x0|¯xt). In effect, we use the reverse process to remove artifacts from linearly interpolating corrupted versions of the source images, as depicted in Fig. 8 (left). We ﬁxed the noise for different values of λ so xt and x′",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0125",
+      "block_type": "paragraph",
+      "section": "4.4 Interpolation",
+      "page": 8,
+      "text": "t remain the same. Fig. 8 (right) shows interpolations and reconstructions of original CelebA-HQ 256 × 256 images (t = 500). The reverse process produces high-quality reconstructions, and plausible interpolations that smoothly vary attributes such as pose, skin tone, hairstyle, expression and background, but not eyewear. Larger t results in coarser and more varied interpolations, with novel samples at t = 1000 (Appendix Fig. 9).",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0126",
+      "block_type": "heading",
+      "section": "5 Related Work",
+      "page": 8,
+      "text": "5 Related Work",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0127",
+      "block_type": "paragraph",
+      "section": "5 Related Work",
+      "page": 8,
+      "text": "While diffusion models might resemble ﬂows [9, 46, 10, 32, 5, 16, 23] and VAEs [33, 47, 37], diffusion models are designed so that q has no parameters and the top-level latent xT has nearly zero mutual information with the data x0. Our ϵ-prediction reverse process parameterization establishes a connection between diffusion models and denoising score matching over multiple noise levels with annealed Langevin dynamics for sampling [55, 56]. Diffusion models, however, admit straightforward log likelihood evaluation, and the training procedure explicitly trains the Langevin dynamics sampler using variational inference (see Appendix C for details). The connection also has the reverse implication that a certain weighted form of denoising score matching is the same as variational inference to train a Langevin-like sampler. Other methods for learning transition operators of Markov chains include infusion training [2], variational walkback [15], generative stochastic networks [1], and others [50, 54, 36, 42, 35, 65].",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0128",
+      "block_type": "paragraph",
+      "section": "5 Related Work",
+      "page": 8,
+      "text": "By the known connection between score matching and energy-based modeling, our work could have implications for other recent work on energy-based models [67–69, 12, 70, 13, 11, 41, 17, 8]. Our rate-distortion curves are computed over time in one evaluation of the variational bound, reminiscent of how rate-distortion curves can be computed over distortion penalties in one run of annealed importance sampling [24]. Our progressive decoding argument can be seen in convolutional DRAW and related models [18, 40] and may also lead to more general designs for subscale orderings or sampling strategies for autoregressive models [38, 64].",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0129",
+      "block_type": "paragraph",
+      "section": "5 Related Work",
+      "page": 8,
+      "text": "8",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0130",
+      "block_type": "heading",
+      "section": "6 Conclusion",
+      "page": 9,
+      "text": "6 Conclusion",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0131",
+      "block_type": "paragraph",
+      "section": "6 Conclusion",
+      "page": 9,
+      "text": "We have presented high quality image samples using diffusion models, and we have found connections among diffusion models and variational inference for training Markov chains, denoising score matching and annealed Langevin dynamics (and energy-based models by extension), autoregressive models, and progressive lossy compression. Since diffusion models seem to have excellent inductive biases for image data, we look forward to investigating their utility in other data modalities and as components in other types of generative models and machine learning systems.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0132",
+      "block_type": "heading",
+      "section": "Broader Impact",
+      "page": 9,
+      "text": "Broader Impact",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0133",
+      "block_type": "paragraph",
+      "section": "Broader Impact",
+      "page": 9,
+      "text": "Our work on diffusion models takes on a similar scope as existing work on other types of deep generative models, such as efforts to improve the sample quality of GANs, ﬂows, autoregressive models, and so forth. Our paper represents progress in making diffusion models a generally useful tool in this family of techniques, so it may serve to amplify any impacts that generative models have had (and will have) on the broader world.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0134",
+      "block_type": "paragraph",
+      "section": "Broader Impact",
+      "page": 9,
+      "text": "Unfortunately, there are numerous well-known malicious uses of generative models. Sample generation techniques can be employed to produce fake images and videos of high proﬁle ﬁgures for political purposes. While fake images were manually created long before software tools were available, generative models such as ours make the process easier. Fortunately, CNN-generated images currently have subtle ﬂaws that allow detection [62], but improvements in generative models may make this more difﬁcult. Generative models also reﬂect the biases in the datasets on which they are trained. As many large datasets are collected from the internet by automated systems, it can be difﬁcult to remove these biases, especially when the images are unlabeled. If samples from generative models trained on these datasets proliferate throughout the internet, then these biases will only be reinforced further.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0135",
+      "block_type": "paragraph",
+      "section": "Broader Impact",
+      "page": 9,
+      "text": "On the other hand, diffusion models may be useful for data compression, which, as data becomes higher resolution and as global internet trafﬁc increases, might be crucial to ensure accessibility of the internet to wide audiences. Our work might contribute to representation learning on unlabeled raw data for a large range of downstream tasks, from image classiﬁcation to reinforcement learning, and diffusion models might also become viable for creative uses in art, photography, and music.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0136",
+      "block_type": "paragraph",
+      "section": "Broader Impact",
+      "page": 9,
+      "text": "Acknowledgments and Disclosure of Funding",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0137",
+      "block_type": "paragraph",
+      "section": "Broader Impact",
+      "page": 9,
+      "text": "This work was supported by ONR PECASE and the NSF Graduate Research Fellowship under grant number DGE-1752814. Google’s TensorFlow Research Cloud (TFRC) provided Cloud TPUs.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0138",
+      "block_type": "heading",
+      "section": "A Extended derivations",
+      "page": 13,
+      "text": "A Extended derivations",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0139",
+      "block_type": "paragraph",
+      "section": "A Extended derivations",
+      "page": 13,
+      "text": "Below is a derivation of Eq. (5), the reduced variance variational bound for diffusion models. This material is from Sohl-Dickstein et al. [53]; we include it here only for completeness.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0140",
+      "block_type": "paragraph",
+      "section": "A Extended derivations",
+      "page": 14,
+      "text": "The following is an alternate version of L. It is not tractable to estimate, but it is useful for our discussion in Section 4.3.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0141",
+      "block_type": "paragraph",
+      "section": "A Extended derivations",
+      "page": 14,
+      "text": "= DKL(q(xT ) ∥p(xT )) + Eq",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0142",
+      "block_type": "heading",
+      "section": "B Experimental details",
+      "page": 14,
+      "text": "B Experimental details",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0143",
+      "block_type": "paragraph",
+      "section": "B Experimental details",
+      "page": 14,
+      "text": "Our neural network architecture follows the backbone of PixelCNN++ [52], which is a U-Net [48] based on a Wide ResNet [72]. We replaced weight normalization [49] with group normalization [66] to make the implementation simpler. Our 32 × 32 models use four feature map resolutions (32 × 32 to 4 × 4), and our 256 × 256 models use six. All models have two convolutional residual blocks per resolution level and self-attention blocks at the 16 × 16 resolution between the convolutional blocks [6]. Diffusion time t is speciﬁed by adding the Transformer sinusoidal position embedding [60] into each residual block. Our CIFAR10 model has 35.7 million parameters, and our LSUN and CelebA-HQ models have 114 million parameters. We also trained a larger variant of the LSUN Bedroom model with approximately 256 million parameters by increasing ﬁlter count.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0144",
+      "block_type": "paragraph",
+      "section": "B Experimental details",
+      "page": 14,
+      "text": "We used TPU v3-8 (similar to 8 V100 GPUs) for all experiments. Our CIFAR model trains at 21 steps per second at batch size 128 (10.6 hours to train to completion at 800k steps), and sampling a batch of 256 images takes 17 seconds. Our CelebA-HQ/LSUN (2562) models train at 2.2 steps per second at batch size 64, and sampling a batch of 128 images takes 300 seconds. We trained on CelebA-HQ for 0.5M steps, LSUN Bedroom for 2.4M steps, LSUN Cat for 1.8M steps, and LSUN Church for 1.2M steps. The larger LSUN Bedroom model was trained for 1.15M steps.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0145",
+      "block_type": "paragraph",
+      "section": "B Experimental details",
+      "page": 14,
+      "text": "Apart from an initial choice of hyperparameters early on to make network size ﬁt within memory constraints, we performed the majority of our hyperparameter search to optimize for CIFAR10 sample quality, then transferred the resulting settings over to the other datasets:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0146",
+      "block_type": "paragraph",
+      "section": "B Experimental details",
+      "page": 14,
+      "text": "• We chose the βt schedule from a set of constant, linear, and quadratic schedules, all constrained so that LT ≈0. We set T = 1000 without a sweep, and we chose a linear schedule from β1 = 10−4 to βT = 0.02. • We set the dropout rate on CIFAR10 to 0.1 by sweeping over the values {0.1, 0.2, 0.3, 0.4}. Without dropout on CIFAR10, we obtained poorer samples reminiscent of the overﬁtting artifacts in an unregularized PixelCNN++ [52]. We set dropout rate on the other datasets to zero without sweeping. • We used random horizontal ﬂips during training for CIFAR10; we tried training both with and without ﬂips, and found ﬂips to improve sample quality slightly. We also used random horizontal ﬂips for all other datasets except LSUN Bedroom. • We tried Adam [31] and RMSProp early on in our experimentation process and chose the former. We left the hyperparameters to their standard values. We set the learning rate to 2 × 10−4 without any sweeping, and we lowered it to 2 × 10−5 for the 256 × 256 images, which seemed unstable to train with the larger learning rate.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0147",
+      "block_type": "paragraph",
+      "section": "B Experimental details",
+      "page": 14,
+      "text": "14",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0148",
+      "block_type": "paragraph",
+      "section": "B Experimental details",
+      "page": 15,
+      "text": "• We set the batch size to 128 for CIFAR10 and 64 for larger images. We did not sweep over these values. • We used EMA on model parameters with a decay factor of 0.9999. We did not sweep over this value.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0149",
+      "block_type": "paragraph",
+      "section": "B Experimental details",
+      "page": 15,
+      "text": "Final experiments were trained once and evaluated throughout training for sample quality. Sample quality scores and log likelihood are reported on the minimum FID value over the course of training. On CIFAR10, we calculated Inception and FID scores on 50000 samples using the original code from the OpenAI [51] and TTUR [21] repositories, respectively. On LSUN, we calculated FID scores on 50000 samples using code from the StyleGAN2 [30] repository. CIFAR10 and CelebA-HQ were loaded as provided by TensorFlow Datasets (https://www.tensorflow.org/datasets), and LSUN was prepared using code from StyleGAN. Dataset splits (or lack thereof) are standard from the papers that introduced their usage in a generative modeling context. All details can be found in the source code release.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0150",
+      "block_type": "heading",
+      "section": "C Discussion on related work",
+      "page": 15,
+      "text": "C Discussion on related work",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0151",
+      "block_type": "paragraph",
+      "section": "C Discussion on related work",
+      "page": 15,
+      "text": "Our model architecture, forward process deﬁnition, and prior differ from NCSN [55, 56] in subtle but important ways that improve sample quality, and, notably, we directly train our sampler as a latent variable model rather than adding it after training post-hoc. In greater detail:",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0152",
+      "block_type": "paragraph",
+      "section": "C Discussion on related work",
+      "page": 15,
+      "text": "1. We use a U-Net with self-attention; NCSN uses a ReﬁneNet with dilated convolutions. We condition all layers on t by adding in the Transformer sinusoidal position embedding, rather than only in normalization layers (NCSNv1) or only at the output (v2). 2. Diffusion models scale down the data with each forward process step (by a √1 −βt factor) so that variance does not grow when adding noise, thus providing consistently scaled inputs to the neural net reverse process. NCSN omits this scaling factor. 3. Unlike NCSN, our forward process destroys signal (DKL(q(xT |x0) ∥N(0, I)) ≈0), ensuring a close match between the prior and aggregate posterior of xT . Also unlike NCSN, our βt are very small, which ensures that the forward process is reversible by a Markov chain with conditional Gaussians. Both of these factors prevent distribution shift when sampling. 4. Our Langevin-like sampler has coefﬁcients (learning rate, noise scale, etc.) derived rigorously from βt in the forward process. Thus, our training procedure directly trains our sampler to match the data distribution after T steps: it trains the sampler as a latent variable model using variational inference. In contrast, NCSN’s sampler coefﬁcients are set by hand post-hoc, and their training procedure is not guaranteed to directly optimize a quality metric of their sampler.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0153",
+      "block_type": "heading",
+      "section": "D Samples",
+      "page": 15,
+      "text": "D Samples",
+      "heading_level": 1,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0154",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 15,
+      "text": "Additional samples Figure 11, 13, 16, 17, 18, and 19 show uncurated samples from the diffusion models trained on CelebA-HQ, CIFAR10 and LSUN datasets.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0155",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 15,
+      "text": "Latent structure and reverse process stochasticity During sampling, both the prior xT ∼ N(0, I) and Langevin dynamics are stochastic. To understand the signiﬁcance of the second source of noise, we sampled multiple images conditioned on the same intermediate latent for the CelebA 256 × 256 dataset. Figure 7 shows multiple draws from the reverse process x0 ∼pθ(x0|xt) that share the latent xt for t ∈{1000, 750, 500, 250}. To accomplish this, we run a single reverse chain from an initial draw from the prior. At the intermediate timesteps, the chain is split to sample multiple images. When the chain is split after the prior draw at xT =1000, the samples differ signiﬁcantly. However, when the chain is split after more steps, samples share high-level attributes like gender, hair color, eyewear, saturation, pose and facial expression. This indicates that intermediate latents like x750 encode these attributes, despite their imperceptibility.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0156",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 15,
+      "text": "Coarse-to-ﬁne interpolation Figure 9 shows interpolations between a pair of source CelebA 256 × 256 images as we vary the number of diffusion steps prior to latent space interpolation. Increasing the number of diffusion steps destroys more structure in the source images, which the",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0157",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 15,
+      "text": "15",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0158",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 16,
+      "text": "model completes during the reverse process. This allows us to interpolate at both ﬁne granularities and coarse granularities. In the limiting case of 0 diffusion steps, the interpolation mixes source images in pixel space. On the other hand, after 1000 diffusion steps, source information is lost and interpolations are novel samples.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0159",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 16,
+      "text": "Source Rec. λ=0.1 λ=0.2 λ=0.3 λ=0.4 λ=0.5 λ=0.6 λ=0.7 λ=0.8 λ=0.9 Rec. Source",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0160",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 16,
+      "text": "Figure 9: Coarse-to-ﬁne interpolations that vary the number of diffusion steps prior to latent mixing.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0161",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 16,
+      "text": "Figure 10: Unconditional CIFAR10 progressive sampling quality over time",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0162",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 16,
+      "text": "16",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0163",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 17,
+      "text": "Figure 11: CelebA-HQ 256 × 256 generated samples",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0164",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 17,
+      "text": "17",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0165",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 18,
+      "text": "(a) Pixel space nearest neighbors",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0166",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 18,
+      "text": "(b) Inception feature space nearest neighbors",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0167",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 18,
+      "text": "Figure 12: CelebA-HQ 256 × 256 nearest neighbors, computed on a 100 × 100 crop surrounding the faces. Generated samples are in the leftmost column, and training set nearest neighbors are in the remaining columns.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0168",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 18,
+      "text": "18",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0169",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 19,
+      "text": "Figure 13: Unconditional CIFAR10 generated samples",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0170",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 19,
+      "text": "19",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0171",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 20,
+      "text": "Figure 14: Unconditional CIFAR10 progressive generation",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0172",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 20,
+      "text": "20",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0173",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 21,
+      "text": "(a) Pixel space nearest neighbors",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0174",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 21,
+      "text": "(b) Inception feature space nearest neighbors",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0175",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 21,
+      "text": "Figure 15: Unconditional CIFAR10 nearest neighbors. Generated samples are in the leftmost column, and training set nearest neighbors are in the remaining columns.",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0176",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 21,
+      "text": "21",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0177",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 22,
+      "text": "Figure 16: LSUN Church generated samples. FID=7.89",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0178",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 22,
+      "text": "22",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0179",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 23,
+      "text": "Figure 17: LSUN Bedroom generated samples, large model. FID=4.90",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0180",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 23,
+      "text": "23",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0181",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 24,
+      "text": "Figure 18: LSUN Bedroom generated samples, small model. FID=6.36",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0182",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 24,
+      "text": "24",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0183",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 25,
+      "text": "Figure 19: LSUN Cat generated samples. FID=19.75",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    },
+    {
+      "block_id": "b_0184",
+      "block_type": "paragraph",
+      "section": "D Samples",
+      "page": 25,
+      "text": "25",
+      "heading_level": null,
+      "table": null,
+      "equation": null
+    }
+  ],
+  "tables": [],
+  "equations": [],
+  "references": [
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "[1] Guillaume Alain, Yoshua Bengio, Li Yao, Jason Yosinski, Eric Thibodeau-Laufer, Saizheng Zhang, and"
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "Pascal Vincent. GSNs: generative stochastic networks. Information and Inference: A Journal of the IMA, 5(2):210–249, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "[2] Florian Bordes, Sina Honari, and Pascal Vincent. Learning to generate samples from noise through infusion"
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "training. In International Conference on Learning Representations, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "[3] Andrew Brock, Jeff Donahue, and Karen Simonyan. Large scale GAN training for high ﬁdelity natural"
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "image synthesis. In International Conference on Learning Representations, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "[4] Tong Che, Ruixiang Zhang, Jascha Sohl-Dickstein, Hugo Larochelle, Liam Paull, Yuan Cao, and Yoshua"
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "Bengio. Your GAN is secretly an energy-based model and you should use discriminator driven latent sampling. arXiv preprint arXiv:2003.06060, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "[5] Tian Qi Chen, Yulia Rubanova, Jesse Bettencourt, and David K Duvenaud. Neural ordinary differential"
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "equations. In Advances in Neural Information Processing Systems, pages 6571–6583, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "[6] Xi Chen, Nikhil Mishra, Mostafa Rohaninejad, and Pieter Abbeel. PixelSNAIL: An improved autoregres-"
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "sive generative model. In International Conference on Machine Learning, pages 863–871, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "[7] Rewon Child, Scott Gray, Alec Radford, and Ilya Sutskever. Generating long sequences with sparse"
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "transformers. arXiv preprint arXiv:1904.10509, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 9,
+      "text": "9"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[8] Yuntian Deng, Anton Bakhtin, Myle Ott, Arthur Szlam, and Marc’Aurelio Ranzato. Residual energy-based"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "models for text generation. arXiv preprint arXiv:2004.11714, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[9] Laurent Dinh, David Krueger, and Yoshua Bengio. NICE: Non-linear independent components estimation."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "arXiv preprint arXiv:1410.8516, 2014."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[10] Laurent Dinh, Jascha Sohl-Dickstein, and Samy Bengio. Density estimation using Real NVP. arXiv"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "preprint arXiv:1605.08803, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[11] Yilun Du and Igor Mordatch. Implicit generation and modeling with energy based models. In Advances in"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "Neural Information Processing Systems, pages 3603–3613, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[12] Ruiqi Gao, Yang Lu, Junpei Zhou, Song-Chun Zhu, and Ying Nian Wu. Learning generative ConvNets"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "via multi-grid modeling and sampling. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages 9155–9164, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[13] Ruiqi Gao, Erik Nijkamp, Diederik P Kingma, Zhen Xu, Andrew M Dai, and Ying Nian Wu. Flow"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "contrastive estimation of energy-based models. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 7518–7528, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[14] Ian Goodfellow, Jean Pouget-Abadie, Mehdi Mirza, Bing Xu, David Warde-Farley, Sherjil Ozair, Aaron"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "Courville, and Yoshua Bengio. Generative adversarial nets. In Advances in Neural Information Processing Systems, pages 2672–2680, 2014."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[15] Anirudh Goyal, Nan Rosemary Ke, Surya Ganguli, and Yoshua Bengio. Variational walkback: Learning a"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "transition operator as a stochastic recurrent net. In Advances in Neural Information Processing Systems, pages 4392–4402, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[16] Will Grathwohl, Ricky T. Q. Chen, Jesse Bettencourt, and David Duvenaud. FFJORD: Free-form continuous dynamics for scalable reversible generative models. In International Conference on Learning Representations, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[17] Will Grathwohl, Kuan-Chieh Wang, Joern-Henrik Jacobsen, David Duvenaud, Mohammad Norouzi, and"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "Kevin Swersky. Your classiﬁer is secretly an energy based model and you should treat it like one. In International Conference on Learning Representations, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[18] Karol Gregor, Frederic Besse, Danilo Jimenez Rezende, Ivo Danihelka, and Daan Wierstra. Towards"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "conceptual compression. In Advances In Neural Information Processing Systems, pages 3549–3557, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[19] Prahladh Harsha, Rahul Jain, David McAllester, and Jaikumar Radhakrishnan. The communication"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "complexity of correlation. In Twenty-Second Annual IEEE Conference on Computational Complexity (CCC’07), pages 10–23. IEEE, 2007."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[20] Marton Havasi, Robert Peharz, and José Miguel Hernández-Lobato. Minimal random code learning:"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "Getting bits back from compressed model parameters. In International Conference on Learning Representations, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[21] Martin Heusel, Hubert Ramsauer, Thomas Unterthiner, Bernhard Nessler, and Sepp Hochreiter. GANs"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "trained by a two time-scale update rule converge to a local Nash equilibrium. In Advances in Neural Information Processing Systems, pages 6626–6637, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[22] Irina Higgins, Loic Matthey, Arka Pal, Christopher Burgess, Xavier Glorot, Matthew Botvinick, Shakir Mo-"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "hamed, and Alexander Lerchner. beta-VAE: Learning basic visual concepts with a constrained variational framework. In International Conference on Learning Representations, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[23] Jonathan Ho, Xi Chen, Aravind Srinivas, Yan Duan, and Pieter Abbeel. Flow++: Improving ﬂow-based"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "generative models with variational dequantization and architecture design. In International Conference on Machine Learning, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[24] Sicong Huang, Alireza Makhzani, Yanshuai Cao, and Roger Grosse. Evaluating lossy compression rates of"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "deep generative models. In International Conference on Machine Learning, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[25] Nal Kalchbrenner, Aaron van den Oord, Karen Simonyan, Ivo Danihelka, Oriol Vinyals, Alex Graves, and"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "Koray Kavukcuoglu. Video pixel networks. In International Conference on Machine Learning, pages 1771–1779, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[26] Nal Kalchbrenner, Erich Elsen, Karen Simonyan, Seb Noury, Norman Casagrande, Edward Lockhart,"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "Florian Stimberg, Aaron van den Oord, Sander Dieleman, and Koray Kavukcuoglu. Efﬁcient neural audio synthesis. In International Conference on Machine Learning, pages 2410–2419, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[27] Tero Karras, Timo Aila, Samuli Laine, and Jaakko Lehtinen. Progressive growing of GANs for improved"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "quality, stability, and variation. In International Conference on Learning Representations, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "[28] Tero Karras, Samuli Laine, and Timo Aila. A style-based generator architecture for generative adversarial"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "networks. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages"
+    },
+    {
+      "ref_number": null,
+      "page": 10,
+      "text": "10"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "4401–4410, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[29] Tero Karras, Miika Aittala, Janne Hellsten, Samuli Laine, Jaakko Lehtinen, and Timo Aila. Training"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "generative adversarial networks with limited data. arXiv preprint arXiv:2006.06676v1, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[30] Tero Karras, Samuli Laine, Miika Aittala, Janne Hellsten, Jaakko Lehtinen, and Timo Aila. Analyzing and"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "improving the image quality of StyleGAN. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 8110–8119, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[31] Diederik P Kingma and Jimmy Ba. Adam: A method for stochastic optimization. In International"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "Conference on Learning Representations, 2015."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[32] Diederik P Kingma and Prafulla Dhariwal. Glow: Generative ﬂow with invertible 1x1 convolutions. In"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "Advances in Neural Information Processing Systems, pages 10215–10224, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[33] Diederik P Kingma and Max Welling. Auto-encoding variational Bayes. arXiv preprint arXiv:1312.6114,"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "2013."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[34] Diederik P Kingma, Tim Salimans, Rafal Jozefowicz, Xi Chen, Ilya Sutskever, and Max Welling. Improved"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "variational inference with inverse autoregressive ﬂow. In Advances in Neural Information Processing Systems, pages 4743–4751, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[35] John Lawson, George Tucker, Bo Dai, and Rajesh Ranganath. Energy-inspired models: Learning with"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "sampler-induced distributions. In Advances in Neural Information Processing Systems, pages 8501–8513, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[36] Daniel Levy, Matt D. Hoffman, and Jascha Sohl-Dickstein. Generalizing Hamiltonian Monte Carlo with"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "neural networks. In International Conference on Learning Representations, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[37] Lars Maaløe, Marco Fraccaro, Valentin Liévin, and Ole Winther. BIVA: A very deep hierarchy of"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "latent variables for generative modeling. In Advances in Neural Information Processing Systems, pages 6548–6558, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[38] Jacob Menick and Nal Kalchbrenner. Generating high ﬁdelity images with subscale pixel networks and"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "multidimensional upscaling. In International Conference on Learning Representations, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[39] Takeru Miyato, Toshiki Kataoka, Masanori Koyama, and Yuichi Yoshida. Spectral normalization for"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "generative adversarial networks. In International Conference on Learning Representations, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[40] Alex Nichol. VQ-DRAW: A sequential discrete VAE. arXiv preprint arXiv:2003.01599, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[41] Erik Nijkamp, Mitch Hill, Tian Han, Song-Chun Zhu, and Ying Nian Wu. On the anatomy of MCMC-based"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "maximum likelihood learning of energy-based models. arXiv preprint arXiv:1903.12370, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[42] Erik Nijkamp, Mitch Hill, Song-Chun Zhu, and Ying Nian Wu. Learning non-convergent non-persistent"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "short-run MCMC toward energy-based model. In Advances in Neural Information Processing Systems, pages 5233–5243, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[43] Georg Ostrovski, Will Dabney, and Remi Munos. Autoregressive quantile networks for generative modeling."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "In International Conference on Machine Learning, pages 3936–3945, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[44] Ryan Prenger, Rafael Valle, and Bryan Catanzaro. WaveGlow: A ﬂow-based generative network for"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "speech synthesis. In ICASSP 2019-2019 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP), pages 3617–3621. IEEE, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[45] Ali Razavi, Aaron van den Oord, and Oriol Vinyals. Generating diverse high-ﬁdelity images with VQ-"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "VAE-2. In Advances in Neural Information Processing Systems, pages 14837–14847, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[46] Danilo Rezende and Shakir Mohamed. Variational inference with normalizing ﬂows. In International"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "Conference on Machine Learning, pages 1530–1538, 2015."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[47] Danilo Jimenez Rezende, Shakir Mohamed, and Daan Wierstra. Stochastic backpropagation and approx-"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "imate inference in deep generative models. In International Conference on Machine Learning, pages 1278–1286, 2014."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[48] Olaf Ronneberger, Philipp Fischer, and Thomas Brox. U-Net: Convolutional networks for biomedical"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "image segmentation. In International Conference on Medical Image Computing and Computer-Assisted Intervention, pages 234–241. Springer, 2015."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[49] Tim Salimans and Durk P Kingma. Weight normalization: A simple reparameterization to accelerate"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "training of deep neural networks. In Advances in Neural Information Processing Systems, pages 901–909, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "[50] Tim Salimans, Diederik Kingma, and Max Welling. Markov Chain Monte Carlo and variational inference:"
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "Bridging the gap. In International Conference on Machine Learning, pages 1218–1226, 2015."
+    },
+    {
+      "ref_number": null,
+      "page": 11,
+      "text": "11"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[51] Tim Salimans, Ian Goodfellow, Wojciech Zaremba, Vicki Cheung, Alec Radford, and Xi Chen. Improved"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "techniques for training gans. In Advances in Neural Information Processing Systems, pages 2234–2242, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[52] Tim Salimans, Andrej Karpathy, Xi Chen, and Diederik P Kingma. PixelCNN++: Improving the PixelCNN"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "with discretized logistic mixture likelihood and other modiﬁcations. In International Conference on Learning Representations, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[53] Jascha Sohl-Dickstein, Eric Weiss, Niru Maheswaranathan, and Surya Ganguli. Deep unsupervised"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "learning using nonequilibrium thermodynamics. In International Conference on Machine Learning, pages 2256–2265, 2015."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[54] Jiaming Song, Shengjia Zhao, and Stefano Ermon. A-NICE-MC: Adversarial training for MCMC. In"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Advances in Neural Information Processing Systems, pages 5140–5150, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[55] Yang Song and Stefano Ermon. Generative modeling by estimating gradients of the data distribution. In"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Advances in Neural Information Processing Systems, pages 11895–11907, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[56] Yang Song and Stefano Ermon. Improved techniques for training score-based generative models. arXiv"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "preprint arXiv:2006.09011, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[57] Aaron van den Oord, Sander Dieleman, Heiga Zen, Karen Simonyan, Oriol Vinyals, Alex Graves, Nal"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Kalchbrenner, Andrew Senior, and Koray Kavukcuoglu. WaveNet: A generative model for raw audio. arXiv preprint arXiv:1609.03499, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[58] Aaron van den Oord, Nal Kalchbrenner, and Koray Kavukcuoglu. Pixel recurrent neural networks."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "International Conference on Machine Learning, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[59] Aaron van den Oord, Nal Kalchbrenner, Oriol Vinyals, Lasse Espeholt, Alex Graves, and Koray"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Kavukcuoglu. Conditional image generation with PixelCNN decoders. In Advances in Neural Information Processing Systems, pages 4790–4798, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[60] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Kaiser, and Illia Polosukhin. Attention is all you need. In Advances in Neural Information Processing Systems, pages 5998–6008, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[61] Pascal Vincent. A connection between score matching and denoising autoencoders. Neural Computation,"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "23(7):1661–1674, 2011."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[62] Sheng-Yu Wang, Oliver Wang, Richard Zhang, Andrew Owens, and Alexei A Efros. Cnn-generated images"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "are surprisingly easy to spot...for now. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[63] Xiaolong Wang, Ross Girshick, Abhinav Gupta, and Kaiming He. Non-local neural networks. In"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages 7794–7803, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[64] Auke J Wiggers and Emiel Hoogeboom. Predictive sampling with forecasting autoregressive models."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "arXiv preprint arXiv:2002.09928, 2020."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[65] Hao Wu, Jonas Köhler, and Frank Noé. Stochastic normalizing ﬂows. arXiv preprint arXiv:2002.06707,"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "2020."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[66] Yuxin Wu and Kaiming He. Group normalization. In Proceedings of the European Conference on Computer"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Vision (ECCV), pages 3–19, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[67] Jianwen Xie, Yang Lu, Song-Chun Zhu, and Yingnian Wu. A theory of generative convnet. In International"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "Conference on Machine Learning, pages 2635–2644, 2016."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[68] Jianwen Xie, Song-Chun Zhu, and Ying Nian Wu. Synthesizing dynamic patterns by spatial-temporal"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "generative convnet. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages 7093–7101, 2017."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[69] Jianwen Xie, Zilong Zheng, Ruiqi Gao, Wenguan Wang, Song-Chun Zhu, and Ying Nian Wu. Learning"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "descriptor networks for 3d shape synthesis and analysis. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages 8629–8638, 2018."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[70] Jianwen Xie, Song-Chun Zhu, and Ying Nian Wu. Learning energy-based spatial-temporal generative"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "convnets for dynamic patterns. IEEE Transactions on Pattern Analysis and Machine Intelligence, 2019."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[71] Fisher Yu, Yinda Zhang, Shuran Song, Ari Seff, and Jianxiong Xiao. LSUN: Construction of a large-scale"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "image dataset using deep learning with humans in the loop. arXiv preprint arXiv:1506.03365, 2015."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "[72] Sergey Zagoruyko and Nikos Komodakis. Wide residual networks. arXiv preprint arXiv:1605.07146,"
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "2016."
+    },
+    {
+      "ref_number": null,
+      "page": 12,
+      "text": "12"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "Extra information"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "LSUN FID scores for LSUN datasets are included in Table 3. Scores marked with ∗are reported by StyleGAN2 as baselines, and other scores are reported by their respective authors."
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "Table 3: FID scores for LSUN 256 × 256 datasets Model LSUN Bedroom LSUN Church LSUN Cat"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "ProgressiveGAN [27] 8.34 6.42 37.52 StyleGAN [28] 2.65 4.21∗ 8.53∗"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "StyleGAN2 [30] - 3.86 6.93"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "Ours (Lsimple) 6.36 7.89 19.75 Ours (Lsimple, large) 4.90 - -"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "Progressive compression Our lossy compression argument in Section 4.3 is only a proof of concept, because Algorithms 3 and 4 depend on a procedure such as minimal random coding [20], which is not tractable for high dimensional data. These algorithms serve as a compression interpretation of the variational bound (5) of Sohl-Dickstein et al. [53], not yet as a practical compression system."
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "Table 4: Unconditional CIFAR10 test set rate-distortion values (accompanies Fig. 5)"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "Reverse process time (T −t + 1) Rate (bits/dim) Distortion (RMSE [0, 255])"
+    },
+    {
+      "ref_number": null,
+      "page": 13,
+      "text": "1000 1.77581 0.95136 900 0.11994 12.02277 800 0.05415 18.47482 700 0.02866 24.43656 600 0.01507 30.80948 500 0.00716 38.03236 400 0.00282 46.12765 300 0.00081 54.18826 200 0.00013 60.97170 100 0.00000 67.60125"
+    }
+  ],
+  "footnotes": [],
+  "audit_notes": [
+    {
+      "note_id": "audit_scanned_ho_2020_ddpm_p17",
+      "category": "extraction_limitation",
+      "severity": "info",
+      "page": 17,
+      "target_id": null,
+      "summary": "Page 17 has low text (51 chars) with 1 image(s); possible figure/slide/scan page.",
+      "details": {}
+    },
+    {
+      "note_id": "audit_scanned_ho_2020_ddpm_p19",
+      "category": "extraction_limitation",
+      "severity": "info",
+      "page": 19,
+      "target_id": null,
+      "summary": "Page 19 has low text (53 chars) with 1 image(s); possible figure/slide/scan page.",
+      "details": {}
+    },
+    {
+      "note_id": "audit_scanned_ho_2020_ddpm_p20",
+      "category": "extraction_limitation",
+      "severity": "info",
+      "page": 20,
+      "target_id": null,
+      "summary": "Page 20 has low text (58 chars) with 1 image(s); possible figure/slide/scan page.",
+      "details": {}
+    },
+    {
+      "note_id": "audit_scanned_ho_2020_ddpm_p22",
+      "category": "extraction_limitation",
+      "severity": "info",
+      "page": 22,
+      "target_id": null,
+      "summary": "Page 22 has low text (53 chars) with 1 image(s); possible figure/slide/scan page.",
+      "details": {}
+    },
+    {
+      "note_id": "audit_scanned_ho_2020_ddpm_p23",
+      "category": "extraction_limitation",
+      "severity": "info",
+      "page": 23,
+      "target_id": null,
+      "summary": "Page 23 has low text (67 chars) with 1 image(s); possible figure/slide/scan page.",
+      "details": {}
+    },
+    {
+      "note_id": "audit_scanned_ho_2020_ddpm_p24",
+      "category": "extraction_limitation",
+      "severity": "info",
+      "page": 24,
+      "target_id": null,
+      "summary": "Page 24 has low text (67 chars) with 1 image(s); possible figure/slide/scan page.",
+      "details": {}
+    },
+    {
+      "note_id": "audit_scanned_ho_2020_ddpm_p25",
+      "category": "extraction_limitation",
+      "severity": "info",
+      "page": 25,
+      "target_id": null,
+      "summary": "Page 25 has low text (51 chars) with 1 image(s); possible figure/slide/scan page.",
+      "details": {}
+    },
+    {
+      "note_id": "audit_garbled_ho_2020_ddpm",
+      "category": "extraction_limitation",
+      "severity": "warning",
+      "page": 2,
+      "target_id": null,
+      "summary": "5 page(s) contain control/replacement characters (often math fonts or symbol encodings).",
+      "details": {
+        "garbled_pages": [
+          2,
+          3,
+          4,
+          7,
+          13
+        ]
+      }
+    }
+  ],
+  "removed_noise_counts": {
+    "figure_label_noise": 269
+  }
+}

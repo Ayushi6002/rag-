@@ -1,0 +1,41 @@
+{
+  "input_chunks": 2104,
+  "output_chunks": 2065,
+  "lines_stripped": 1081,
+  "dropped_boilerplate_chunks": 33,
+  "dropped_duplicate_chunks": 6,
+  "total_chunks_removed": 39,
+  "repeated_lines_detected": {
+    "eloundou_2023_gpts_are_gpts": [
+      "WORKING PAPER"
+    ],
+    "stanford_ai_index_2025": [
+      "Appendix Table of Contents",
+      "Artificial Intelligence Index Report 2025",
+      "Source: AI Index, 2025 | Chart: 2025 AI Index report",
+      "Table of Contents Chapter 2 Preview",
+      "Table of Contents Chapter 3 Preview",
+      "Table of Contents Chapter 4 Preview",
+      "Table of Contents Chapter 5 Preview",
+      "Table of Contents Chapter 6 Preview",
+      "Table of Contents Chapter 7 Preview",
+      "Table of Contents Chapter 8 Preview"
+    ],
+    "rackauckas_2024_rag_fusion": [
+      "RAG-Fusion: a New Take on Retrieval-Augmented Generation"
+    ],
+    "chen_2021_codex": [
+      "Evaluating Large Language Models Trained on Code"
+    ]
+  },
+  "dropped_examples": [
+    "stanford_ai_index_2025 p.27: 'Table of Contents 26\\n| AArrttiifificciiaall IInntteelllliiggeennccee I'",
+    "stanford_ai_index_2025 p.28: 'Table of Contents 27\\n| AArrttiifificciiaall IInntteelllliiggeennccee I'",
+    "stanford_ai_index_2025 p.28: 'Table of Contents 27\\n| AArrttiifificciiaall IInntteelllliiggeennccee I'",
+    "stanford_ai_index_2025 p.28: 'Table of Contents 27\\n| AArrttiifificciiaall IInntteelllliiggeennccee I'",
+    "stanford_ai_index_2025 p.29: 'Table of Contents 28\\n| AArrttiifificciiaall IInntteelllliiggeennccee I'",
+    "stanford_ai_index_2025 p.29: 'Table of Contents 28\\n| AArrttiifificciiaall IInntteelllliiggeennccee I'",
+    "stanford_ai_index_2025 p.29: 'Table of Contents 28\\n| AArrttiifificciiaall IInntteelllliiggeennccee I'",
+    "stanford_ai_index_2025 p.90: 'Artificial Intelligence Index Report 2025'"
+  ]
+}

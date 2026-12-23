@@ -1,0 +1,183 @@
+{
+  "bm25": {
+    "recall_at_5": 0.9333,
+    "mrr": 0.85,
+    "mean_latency_ms": 45.9,
+    "p95_latency_ms": 74.8,
+    "full_hits": 13,
+    "total_questions": 15,
+    "crowding_events": 0,
+    "failures": [
+      {
+        "id": "q12",
+        "category": "multi_doc",
+        "query": "What share of U.S. workers have tasks exposed to large language models and what are the productivity gains of generative AI at work?",
+        "recall_at_5": 0.5,
+        "mrr": 0.25,
+        "missing": [
+          "brynjolfsson_2023_genai_at_work_arxiv p.[28, 29]"
+        ],
+        "top5_docs": [
+          "brynjolfsson_2023_genai_at_work_arxiv:p.3",
+          "gen_ai_as_a_general_purpose_technology:p.15",
+          "eloundou_2023_gpts_are_gpts:p.2",
+          "eloundou_2023_gpts_are_gpts:p.1",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.1"
+        ]
+      },
+      {
+        "id": "q13",
+        "category": "multi_doc",
+        "query": "How is faithfulness evaluated in RAGAS and how does RAG-Sequence retrieve passages?",
+        "recall_at_5": 0.5,
+        "mrr": 0.5,
+        "missing": [
+          "lewis_2020_rag p.[2, 3, 4]"
+        ],
+        "top5_docs": [
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.2",
+          "es_2023_ragas:p.1",
+          "rackauckas_2024_rag_fusion:p.6",
+          "es_2023_ragas:p.1"
+        ]
+      }
+    ]
+  },
+  "vector": {
+    "recall_at_5": 0.9,
+    "mrr": 0.8556,
+    "mean_latency_ms": 107.5,
+    "p95_latency_ms": 122.6,
+    "full_hits": 13,
+    "total_questions": 15,
+    "crowding_events": 1,
+    "failures": [
+      {
+        "id": "q12",
+        "category": "multi_doc",
+        "query": "What share of U.S. workers have tasks exposed to large language models and what are the productivity gains of generative AI at work?",
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "missing": [
+          "eloundou_2023_gpts_are_gpts p.[1, 11]",
+          "brynjolfsson_2023_genai_at_work_arxiv p.[28, 29]"
+        ],
+        "top5_docs": [
+          "brynjolfsson_2023_genai_at_work_arxiv:p.1",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.3",
+          "gen_ai_as_a_general_purpose_technology:p.1",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.1",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.2"
+        ]
+      },
+      {
+        "id": "q13",
+        "category": "multi_doc",
+        "query": "How is faithfulness evaluated in RAGAS and how does RAG-Sequence retrieve passages?",
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "missing": [
+          "lewis_2020_rag p.[2, 3, 4]"
+        ],
+        "top5_docs": [
+          "es_2023_ragas:p.3",
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.4"
+        ]
+      }
+    ]
+  },
+  "hybrid": {
+    "recall_at_5": 0.9333,
+    "mrr": 0.8556,
+    "mean_latency_ms": 122.7,
+    "p95_latency_ms": 139.4,
+    "full_hits": 13,
+    "total_questions": 15,
+    "crowding_events": 1,
+    "failures": [
+      {
+        "id": "q12",
+        "category": "multi_doc",
+        "query": "What share of U.S. workers have tasks exposed to large language models and what are the productivity gains of generative AI at work?",
+        "recall_at_5": 0.5,
+        "mrr": 0.3333,
+        "missing": [
+          "brynjolfsson_2023_genai_at_work_arxiv p.[28, 29]"
+        ],
+        "top5_docs": [
+          "brynjolfsson_2023_genai_at_work_arxiv:p.3",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.1",
+          "eloundou_2023_gpts_are_gpts:p.1",
+          "gen_ai_as_a_general_purpose_technology:p.15",
+          "gen_ai_as_a_general_purpose_technology:p.1"
+        ]
+      },
+      {
+        "id": "q13",
+        "category": "multi_doc",
+        "query": "How is faithfulness evaluated in RAGAS and how does RAG-Sequence retrieve passages?",
+        "recall_at_5": 0.5,
+        "mrr": 0.5,
+        "missing": [
+          "lewis_2020_rag p.[2, 3, 4]"
+        ],
+        "top5_docs": [
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.2",
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.3",
+          "es_2023_ragas:p.1"
+        ]
+      }
+    ]
+  },
+  "hybrid_rerank": {
+    "recall_at_5": 0.9333,
+    "mrr": 0.9111,
+    "mean_latency_ms": 2573.7,
+    "p95_latency_ms": 2751.6,
+    "full_hits": 13,
+    "total_questions": 15,
+    "crowding_events": 0,
+    "failures": [
+      {
+        "id": "q12",
+        "category": "multi_doc",
+        "query": "What share of U.S. workers have tasks exposed to large language models and what are the productivity gains of generative AI at work?",
+        "recall_at_5": 0.5,
+        "mrr": 0.3333,
+        "missing": [
+          "brynjolfsson_2023_genai_at_work_arxiv p.[28, 29]"
+        ],
+        "top5_docs": [
+          "gen_ai_as_a_general_purpose_technology:p.15",
+          "brynjolfsson_2023_genai_at_work_arxiv:p.3",
+          "eloundou_2023_gpts_are_gpts:p.1",
+          "eloundou_2023_gpts_are_gpts:p.4",
+          "gen_ai_as_a_general_purpose_technology:p.17"
+        ]
+      },
+      {
+        "id": "q13",
+        "category": "multi_doc",
+        "query": "How is faithfulness evaluated in RAGAS and how does RAG-Sequence retrieve passages?",
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "missing": [
+          "lewis_2020_rag p.[2, 3, 4]"
+        ],
+        "top5_docs": [
+          "es_2023_ragas:p.2",
+          "es_2023_ragas:p.1",
+          "es_2023_ragas:p.5",
+          "es_2023_ragas:p.1",
+          "es_2023_ragas:p.3"
+        ]
+      }
+    ]
+  }
+}
