@@ -6,7 +6,7 @@
     "Jean Pouget-Abadie",
     "Mehdi Mirza"
   ],
-  "source_path": "E:\\rcp\\rag\\data\\raw\\goodfellow_2014_generative_adversarial_nets.pdf",
+  "source_path": "data/raw/goodfellow_2014_generative_adversarial_nets.pdf",
   "source_filename": "goodfellow_2014_generative_adversarial_nets.pdf",
   "sha256": "ff5819e3a7b713c3bd3107b7de3d51fe0a347aa5d8444f0efdcf2345ef0a8b63",
   "page_count": 9,

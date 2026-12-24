@@ -13,7 +13,7 @@ from transformers import AutoTokenizer
 
 from rag.chunking.chunker import chunk_document
 from rag.chunking.schemas import Chunk, ChunkingReport
-from rag.config import load_settings
+from rag.config import load_settings, resolve_project_path, to_project_relative
 from rag.corpus.downloader import compute_sha256, verify_pdf_file
 from rag.corpus.schemas import CorpusDocument, CorpusManifest
 from rag.extraction.general_extractor import extract_general_pdf
@@ -45,7 +45,7 @@ def register_manual_pdfs(manifest: CorpusManifest, raw_dir: Path) -> list[Corpus
         entry = CorpusDocument(
             doc_id=doc_id,
             filename=pdf_path.name,
-            local_path=str(pdf_path.resolve()),
+            local_path=to_project_relative(pdf_path),
             title=title_guess,
             authors=[],
             year=None,
@@ -133,7 +133,7 @@ def run_phase4_pipeline() -> tuple[ChunkingReport, list[dict[str, object]], list
                 doc_overrides = manual_overrides
             else:
                 extracted, ext_stats = extract_general_pdf(
-                    pdf_path=Path(doc_meta.local_path),
+                    pdf_path=resolve_project_path(doc_meta.local_path),
                     doc_id=doc_meta.doc_id,
                     title=doc_meta.title,
                     authors=doc_meta.authors,

@@ -237,6 +237,7 @@ def test_prose_number_binding_catches_swap_and_allows_wrapped_71_pct() -> None:
     assert swap_res.used_fallback is True
     assert any("bound to a different row/sentence" in e for e in swap_res.validation.errors)
 
+
     # 2. Earlier "71%" wrapped across PDF lines -> MUST PASS (no false positive).
     wrapped_71 = (
         "Across all regions, reported use of generative AI in at least one\n"
@@ -422,3 +423,112 @@ def test_semantic_support_rejects_negated_claim_and_swapped_number() -> None:
     assert swap_res.validation.is_valid is False
     assert swap_res.used_fallback is True
     assert any("bound to a different row/sentence" in e for e in swap_res.validation.errors)
+
+
+def test_safe_json_loads_handles_latex_backslashes() -> None:
+    from rag.llm.gemini_provider import safe_json_loads
+
+    raw = r'{"answer": "Formula is \frac{Q K^T}{\sqrt{d_k}} with \alpha=0.5", "abstained": false}'
+    parsed = safe_json_loads(raw)
+    assert r"\sqrt{d_k}" in parsed["answer"]
+    assert r"\alpha=0.5" in parsed["answer"]
+
+
+def test_system_prompt_requests_plain_text_formulas() -> None:
+    from rag.generation.prompts import build_system_prompt
+
+    prompt = build_system_prompt()
+    assert "plain text" in prompt.lower()
+    assert "latex" in prompt.lower()
+
+
+def test_generator_logs_timing(caplog: object) -> None:
+    import logging
+
+    caplog.set_level(logging.INFO, logger="rag.generation.generator")
+    src = _chunk("cid-t", "doc_1", 1, "Alpha reached 42% in 2024.")
+    ans = GeneratedAnswerSchema(
+        answer="Alpha reached 42% in 2024.",
+        claims=[Claim(text="Alpha reached 42% in 2024.", chunk_ids=["cid-t"])],
+        confidence=0.9,
+        abstained=False,
+    )
+    gen = RAGGenerator(
+        provider=MockLLMProvider(responses=[ans]),
+        generation_config=GenerationConfig(max_retries=1),
+        validation_config=ValidationConfig(),
+    )
+    gen.generate_answer("What did Alpha reach?", [src])
+    assert any("generation_timing" in r.message for r in caplog.records)
+
+
+def test_validator_calculation_and_answer_number_grounding() -> None:
+    from rag.validation.validator import ResponseValidator
+
+    validator = ResponseValidator(ValidationConfig())
+    chunks = [_chunk("cid-1", "doc_1", 1, "Revenue was 100 in 2023 and 150 in 2024.")]
+
+    # 1. Correct calculation -> MUST PASS.
+    ok_calc = GeneratedAnswerSchema(
+        answer="Revenue increased by 50 from 2023 to 2024.",
+        claims=[
+            Claim(
+                text="Revenue increased by 50 from 2023 to 2024.",
+                chunk_ids=["cid-1"],
+                is_calculation=True,
+                calculation_note="150 - 100 = 50",
+            )
+        ],
+        confidence=0.95,
+        abstained=False,
+    )
+    assert validator.validate(ok_calc, chunks).is_valid is True
+
+    # 2. Wrong arithmetic result -> MUST FAIL.
+    bad_math = GeneratedAnswerSchema(
+        answer="Revenue increased by 75 from 2023 to 2024.",
+        claims=[
+            Claim(
+                text="Revenue increased by 75 from 2023 to 2024.",
+                chunk_ids=["cid-1"],
+                is_calculation=True,
+                calculation_note="150 - 100 = 75",
+            )
+        ],
+        confidence=0.95,
+        abstained=False,
+    )
+    res_bad_math = validator.validate(bad_math, chunks)
+    assert res_bad_math.is_valid is False
+
+    # 3. Ungrounded operand in calculation -> MUST FAIL.
+    bad_operand = GeneratedAnswerSchema(
+        answer="Revenue increased by 50.",
+        claims=[
+            Claim(
+                text="Revenue increased by 50.",
+                chunk_ids=["cid-1"],
+                is_calculation=True,
+                calculation_note="200 - 150 = 50",
+            )
+        ],
+        confidence=0.95,
+        abstained=False,
+    )
+    assert validator.validate(bad_operand, chunks).is_valid is False
+
+    # 4. Ungrounded number in final answer text (not in claims) -> MUST FAIL.
+    ungrounded_ans = GeneratedAnswerSchema(
+        answer="Revenue was 100 in 2023, and projected to reach 999.",
+        claims=[
+            Claim(
+                text="Revenue was 100 in 2023.",
+                chunk_ids=["cid-1"],
+            )
+        ],
+        confidence=0.95,
+        abstained=False,
+    )
+    res_ungrounded = validator.validate(ungrounded_ans, chunks)
+    assert res_ungrounded.is_valid is False
+    assert "999" in res_ungrounded.ungrounded_numbers

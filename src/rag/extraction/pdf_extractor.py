@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pymupdf
 
+from rag.config import to_project_relative
 from rag.extraction.noise import classify_noise_block, scrub_inline_noise
 from rag.extraction.schemas import (
     AuditNote,
@@ -456,7 +457,7 @@ def extract_pdf(pdf_path: Path, doc_id: str | None = None) -> ExtractedDocument:
         doc_id=resolved_doc_id,
         title=title,
         authors=authors,
-        source_path=str(pdf_path),
+        source_path=to_project_relative(pdf_path),
         source_filename=pdf_path.name,
         sha256=sha256,
         page_count=page_count,

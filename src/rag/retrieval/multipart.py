@@ -73,8 +73,9 @@ def retrieve_with_multipart(
 
     t0 = time.perf_counter()
     per_sub_hits: list[list[ScoredChunk]] = []
-    # Retrieve up to top_k per sub-question, then merge round-robin into top_k balanced slots.
-    for sq in sub_queries:
+    # Keep the full query alongside sub-queries so cross-document comparisons retain full context.
+    queries_to_run = [query.strip(), *sub_queries]
+    for sq in queries_to_run:
         sq_hits, _ = retriever.retrieve(sq, mode=mode, top_k=top_k)
         per_sub_hits.append(sq_hits)
     merged = merge_balanced_slots(per_sub_hits, top_k=top_k)

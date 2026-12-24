@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import ast
+import operator
 import re
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,6 +22,44 @@ STOPWORDS = {
     "and", "that", "this", "it", "its", "their", "they", "which", "who",
     "than", "also", "not", "can", "may", "will", "has", "have", "had",
 }
+
+
+_BIN_OPS: dict[type[ast.operator], Any] = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+_UNARY_OPS: dict[type[ast.unaryop], Any] = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+
+
+def _safe_eval_expr(expr: str) -> float:
+    """Safely evaluate a basic arithmetic expression using AST (no eval)."""
+    cleaned = expr.replace(",", "").replace("%", "").strip()
+    tree = ast.parse(cleaned, mode="eval")
+
+    def _eval(node: ast.AST) -> float:
+        if isinstance(node, ast.Expression):
+            return _eval(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return float(node.value)
+        if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
+            return float(_BIN_OPS[type(node.op)](_eval(node.left), _eval(node.right)))
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
+            return float(_UNARY_OPS[type(node.op)](_eval(node.operand)))
+        raise ValueError(f"Unsupported expression node: {type(node).__name__}")
+
+    return _eval(tree)
+
+
+def _to_float(num_str: str) -> float:
+    return float(num_str.replace(",", "").rstrip("%"))
 
 
 class ValidationResult(BaseModel):
@@ -64,6 +105,7 @@ class ResponseValidator:
         invalid_citations: list[str] = []
         ungrounded_numbers: list[str] = []
         unsupported_claims: list[str] = []
+        allowed_answer_numbers: set[str] = set()
 
         chunk_map = {c.chunk_id: c for c in retrieved_chunks}
 
@@ -104,6 +146,7 @@ class ResponseValidator:
                 chunk_map[cid].prefixed_text for cid in claim.chunk_ids if cid in chunk_map
             )
             cited_numbers = set(_extract_numbers(cited_text))
+            allowed_answer_numbers.update(cited_numbers)
 
             # Numeric grounding: allow labelled calculations if operands come from cited chunks.
             if self.config.enforce_numeric_grounding:
@@ -114,13 +157,45 @@ class ResponseValidator:
                             f"Claim #{idx} sets is_calculation=true without a calculation_note."
                         )
                     else:
-                        note_nums = _extract_numbers(claim.calculation_note)
-                        # At least one operand in the calculation note must exist in cited chunks.
-                        if note_nums and not any(n in cited_numbers for n in note_nums):
-                            ungrounded_numbers.append(f"claim_{idx}: {claim.calculation_note}")
+                        note = claim.calculation_note.strip()
+                        parts = note.split("=")
+                        lhs = parts[0].strip()
+                        rhs = parts[-1].strip() if len(parts) >= 2 else ""
+                        lhs_nums = _extract_numbers(lhs)
+                        missing_ops = [n for n in lhs_nums if n not in cited_numbers]
+                        if not lhs_nums or missing_ops:
+                            ungrounded_numbers.extend(missing_ops or [f"claim_{idx}: {note}"])
                             errors.append(
-                                f"Calculation claim #{idx} note has no operands from cited chunks."
+                                f"Calculation claim #{idx} has ungrounded operand(s): "
+                                f"{missing_ops or note}"
                             )
+                        else:
+                            try:
+                                expected = _safe_eval_expr(lhs)
+                            except (SyntaxError, ValueError, ZeroDivisionError) as exc:
+                                errors.append(
+                                    f"Calculation claim #{idx} invalid arithmetic '{lhs}': {exc}"
+                                )
+                            else:
+                                tol = max(1e-4, abs(expected) * 0.01)
+                                rhs_nums = _extract_numbers(rhs) if rhs else []
+                                if rhs_nums and abs(expected - _to_float(rhs_nums[0])) > tol:
+                                    ungrounded_numbers.append(rhs_nums[0])
+                                    errors.append(
+                                        f"Calculation claim #{idx} arithmetic mismatch: "
+                                        f"{lhs} = {expected:.4g}, got {rhs_nums[0]}."
+                                    )
+                                elif claim_nums and not any(
+                                    abs(expected - _to_float(cn)) <= tol for cn in claim_nums
+                                ):
+                                    ungrounded_numbers.extend(claim_nums)
+                                    errors.append(
+                                        f"Calculation claim #{idx} result {claim_nums} does not "
+                                        f"match {lhs} = {expected:.4g}."
+                                    )
+                                else:
+                                    allowed_answer_numbers.update(claim_nums)
+                                    allowed_answer_numbers.update(rhs_nums)
                 else:
                     missing_nums = [n for n in claim_nums if n not in cited_numbers]
                     if missing_nums:
@@ -152,6 +227,26 @@ class ResponseValidator:
                 for si in sem_issues:
                     unsupported_claims.append(f"claim_{idx}: {si}")
                     errors.append(f"Claim #{idx} failed semantic support check: {si}")
+
+        if self.config.enforce_numeric_grounding and not answer.abstained:
+            ans_nums = _extract_numbers(answer.answer)
+            missing_ans_nums = [n for n in ans_nums if n not in allowed_answer_numbers]
+            if missing_ans_nums:
+                ungrounded_numbers.extend(missing_ans_nums)
+                errors.append(
+                    f"Final answer contains ungrounded number(s) not in cited chunks: "
+                    f"{missing_ans_nums}"
+                )
+
+        if self.config.enforce_numeric_grounding and not answer.abstained:
+            ans_nums = _extract_numbers(answer.answer)
+            missing_ans_nums = [n for n in ans_nums if n not in allowed_answer_numbers]
+            if missing_ans_nums:
+                ungrounded_numbers.extend(missing_ans_nums)
+                errors.append(
+                    f"Final answer contains ungrounded number(s) not in cited chunks: "
+                    f"{missing_ans_nums}"
+                )
 
         return ValidationResult(
             is_valid=not errors,

@@ -5,7 +5,7 @@
     {
       "doc_id": "gen_ai_as_a_general_purpose_technology",
       "filename": "gen ai as a general purpose technology.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\gen ai as a general purpose technology.pdf",
+      "local_path": "data/raw/gen ai as a general purpose technology.pdf",
       "title": "Generative AI as a General-Purpose Technology: Foundations, Applications, and Labor Market Implications Through 2030",
       "authors": [
         "Maikel Leon"
@@ -27,7 +27,7 @@
     {
       "doc_id": "vaswani_2017_attention",
       "filename": "vaswani_2017_attention_is_all_you_need.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\vaswani_2017_attention_is_all_you_need.pdf",
+      "local_path": "data/raw/vaswani_2017_attention_is_all_you_need.pdf",
       "title": "Attention Is All You Need",
       "authors": [
         "Ashish Vaswani",
@@ -52,7 +52,7 @@
     {
       "doc_id": "eloundou_2023_gpts_are_gpts",
       "filename": "eloundou_2023_gpts_are_gpts.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\eloundou_2023_gpts_are_gpts.pdf",
+      "local_path": "data/raw/eloundou_2023_gpts_are_gpts.pdf",
       "title": "GPTs are GPTs: An Early Look at the Labor Market Impact Potential",
       "authors": [
         "Tyna Eloundou",
@@ -77,7 +77,7 @@
     {
       "doc_id": "stanford_ai_index_2025",
       "filename": "stanford_ai_index_report_2025.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\stanford_ai_index_report_2025.pdf",
+      "local_path": "data/raw/stanford_ai_index_report_2025.pdf",
       "title": "The AI Index 2025 Annual Report",
       "authors": [
         "Nestor Maslej",
@@ -102,7 +102,7 @@
     {
       "doc_id": "brynjolfsson_2023_genai_at_work_arxiv",
       "filename": "brynjolfsson_2023_generative_ai_at_work_arxiv.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\brynjolfsson_2023_generative_ai_at_work_arxiv.pdf",
+      "local_path": "data/raw/brynjolfsson_2023_generative_ai_at_work_arxiv.pdf",
       "title": "Generative AI at Work",
       "authors": [
         "Erik Brynjolfsson",
@@ -126,7 +126,7 @@
     {
       "doc_id": "rackauckas_2024_rag_fusion",
       "filename": "rackauckas_2024_rag_fusion.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\rackauckas_2024_rag_fusion.pdf",
+      "local_path": "data/raw/rackauckas_2024_rag_fusion.pdf",
       "title": "RAG-Fusion: a New Take on Retrieval-Augmented Generation",
       "authors": [
         "Zackary Rackauckas"
@@ -148,7 +148,7 @@
     {
       "doc_id": "lewis_2020_rag",
       "filename": "lewis_2020_rag_knowledge_intensive_nlp.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\lewis_2020_rag_knowledge_intensive_nlp.pdf",
+      "local_path": "data/raw/lewis_2020_rag_knowledge_intensive_nlp.pdf",
       "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
       "authors": [
         "Patrick Lewis",
@@ -172,7 +172,7 @@
     {
       "doc_id": "karpukhin_2020_dpr",
       "filename": "karpukhin_2020_dense_passage_retrieval.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\karpukhin_2020_dense_passage_retrieval.pdf",
+      "local_path": "data/raw/karpukhin_2020_dense_passage_retrieval.pdf",
       "title": "Dense Passage Retrieval for Open-Domain Question Answering",
       "authors": [
         "Vladimir Karpukhin",
@@ -196,7 +196,7 @@
     {
       "doc_id": "gao_2023_rag_survey",
       "filename": "gao_2023_rag_survey.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\gao_2023_rag_survey.pdf",
+      "local_path": "data/raw/gao_2023_rag_survey.pdf",
       "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
       "authors": [
         "Yunfan Gao",
@@ -220,7 +220,7 @@
     {
       "doc_id": "es_2023_ragas",
       "filename": "es_2023_ragas_evaluation.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\es_2023_ragas_evaluation.pdf",
+      "local_path": "data/raw/es_2023_ragas_evaluation.pdf",
       "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
       "authors": [
         "Shahul Es",
@@ -245,7 +245,7 @@
     {
       "doc_id": "liu_2023_lost_in_the_middle",
       "filename": "liu_2023_lost_in_the_middle.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\liu_2023_lost_in_the_middle.pdf",
+      "local_path": "data/raw/liu_2023_lost_in_the_middle.pdf",
       "title": "Lost in the Middle: How Language Models Use Long Contexts",
       "authors": [
         "Nelson F. Liu",
@@ -269,7 +269,7 @@
     {
       "doc_id": "xiao_2023_bge_cpack",
       "filename": "xiao_2023_bge_cpack_embeddings.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\xiao_2023_bge_cpack_embeddings.pdf",
+      "local_path": "data/raw/xiao_2023_bge_cpack_embeddings.pdf",
       "title": "C-Pack: Packaged Resources To Advance General Chinese Embedding",
       "authors": [
         "Shitao Xiao",
@@ -294,7 +294,7 @@
     {
       "doc_id": "perez_2022_ignore_previous_prompt",
       "filename": "perez_ribeiro_2022_ignore_previous_prompt.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\perez_ribeiro_2022_ignore_previous_prompt.pdf",
+      "local_path": "data/raw/perez_ribeiro_2022_ignore_previous_prompt.pdf",
       "title": "Ignore Previous Prompt: Attack Techniques For Language Models",
       "authors": [
         "Fábio Perez",
@@ -317,7 +317,7 @@
     {
       "doc_id": "goodfellow_2014_gans",
       "filename": "goodfellow_2014_generative_adversarial_nets.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\goodfellow_2014_generative_adversarial_nets.pdf",
+      "local_path": "data/raw/goodfellow_2014_generative_adversarial_nets.pdf",
       "title": "Generative Adversarial Nets",
       "authors": [
         "Ian J. Goodfellow",
@@ -341,7 +341,7 @@
     {
       "doc_id": "kingma_2013_vae",
       "filename": "kingma_welling_2013_auto_encoding_vb.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\kingma_welling_2013_auto_encoding_vb.pdf",
+      "local_path": "data/raw/kingma_welling_2013_auto_encoding_vb.pdf",
       "title": "Auto-Encoding Variational Bayes",
       "authors": [
         "Diederik P. Kingma",
@@ -364,7 +364,7 @@
     {
       "doc_id": "ho_2020_ddpm",
       "filename": "ho_2020_denoising_diffusion.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\ho_2020_denoising_diffusion.pdf",
+      "local_path": "data/raw/ho_2020_denoising_diffusion.pdf",
       "title": "Denoising Diffusion Probabilistic Models",
       "authors": [
         "Jonathan Ho",
@@ -388,7 +388,7 @@
     {
       "doc_id": "rombach_2021_latent_diffusion",
       "filename": "rombach_2021_latent_diffusion.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\rombach_2021_latent_diffusion.pdf",
+      "local_path": "data/raw/rombach_2021_latent_diffusion.pdf",
       "title": "High-Resolution Image Synthesis with Latent Diffusion Models",
       "authors": [
         "Robin Rombach",
@@ -412,7 +412,7 @@
     {
       "doc_id": "ouyang_2022_instructgpt",
       "filename": "ouyang_2022_instructgpt_rlhf.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\ouyang_2022_instructgpt_rlhf.pdf",
+      "local_path": "data/raw/ouyang_2022_instructgpt_rlhf.pdf",
       "title": "Training language models to follow instructions with human feedback",
       "authors": [
         "Long Ouyang",
@@ -436,7 +436,7 @@
     {
       "doc_id": "devlin_2018_bert",
       "filename": "devlin_2018_bert.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\devlin_2018_bert.pdf",
+      "local_path": "data/raw/devlin_2018_bert.pdf",
       "title": "BERT: Pre-training of Deep Bidirectional Transformers",
       "authors": [
         "Jacob Devlin",
@@ -461,7 +461,7 @@
     {
       "doc_id": "brown_2020_gpt3",
       "filename": "brown_2020_language_models_few_shot.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\brown_2020_language_models_few_shot.pdf",
+      "local_path": "data/raw/brown_2020_language_models_few_shot.pdf",
       "title": "Language Models are Few-Shot Learners",
       "authors": [
         "Tom B. Brown",
@@ -485,7 +485,7 @@
     {
       "doc_id": "chen_2021_codex",
       "filename": "chen_2021_evaluating_llms_code.pdf",
-      "local_path": "E:\\rcp\\rag\\data\\raw\\chen_2021_evaluating_llms_code.pdf",
+      "local_path": "data/raw/chen_2021_evaluating_llms_code.pdf",
       "title": "Evaluating Large Language Models Trained on Code",
       "authors": [
         "Mark Chen",

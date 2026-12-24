@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx
 import pymupdf
 
+from rag.config import to_project_relative
 from rag.corpus.schemas import CorpusDocument, DownloadFailure
 from rag.logging_utils import get_logger
 
@@ -112,7 +113,7 @@ def download_and_verify(
                 CorpusDocument(
                     doc_id=doc_id,
                     filename=filename,
-                    local_path=str(dest.resolve()),
+                    local_path=to_project_relative(dest),
                     title=title,
                     authors=authors,
                     year=year,
@@ -198,7 +199,7 @@ def download_and_verify(
                 CorpusDocument(
                     doc_id=doc_id,
                     filename=filename,
-                    local_path=str(dest.resolve()),
+                    local_path=to_project_relative(dest),
                     title=title,
                     authors=authors,
                     year=year,

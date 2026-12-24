@@ -16,6 +16,22 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config.yaml"
 DEFAULT_ENV_PATH = PROJECT_ROOT / ".env"
 
 
+def to_project_relative(path: Path | str, project_root: Path = PROJECT_ROOT) -> str:
+    """Convert path to a POSIX string relative to project_root when possible."""
+    resolved = Path(path).resolve()
+    root_resolved = project_root.resolve()
+    try:
+        return resolved.relative_to(root_resolved).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
+def resolve_project_path(path: Path | str, project_root: Path = PROJECT_ROOT) -> Path:
+    """Resolve a stored relative path against project_root (absolute paths kept as-is)."""
+    p = Path(path)
+    return p if p.is_absolute() else (project_root / p).resolve()
+
+
 class PathsConfig(BaseModel):
     """Filesystem paths resolved with pathlib (spaces preserved verbatim)."""
 

@@ -155,6 +155,14 @@ class RAGGenerator:
             )
             last_validation = validation
 
+            total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
+            logger.info(
+                "generation_timing attempt=%d llm_ms=%.1f total_ms=%.1f valid=%s",
+                attempt,
+                total_llm_ms,
+                total_ms,
+                validation.is_valid,
+            )
             if validation.is_valid:
                 mapped = map_citations_from_chunks(llm_resp.structured.claims, retrieved_chunks)
                 return GenerationResult(

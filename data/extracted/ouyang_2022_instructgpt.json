@@ -6,7 +6,7 @@
     "Jeff Wu",
     "Xu Jiang"
   ],
-  "source_path": "E:\\rcp\\rag\\data\\raw\\ouyang_2022_instructgpt_rlhf.pdf",
+  "source_path": "data/raw/ouyang_2022_instructgpt_rlhf.pdf",
   "source_filename": "ouyang_2022_instructgpt_rlhf.pdf",
   "sha256": "c1984bb50a5b90fddb895fdc3a0f72e5bc977148c9f63ef6040cbe7a3e1f0d98",
   "page_count": 68,

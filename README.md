@@ -48,11 +48,13 @@ flowchart LR
    Precedence: **server process environment > `.env` > `config.yaml` > defaults**.
 
 3. **Run tests & static checks (offline, mock-only — zero live API calls):**
-   ```powershell
-   uv run ruff check src tests
-   uv run mypy src
-   uv run pytest
-   ```
+   - Run `pytest` (offline, mock-only — zero live API calls):
+     ```powershell
+     uv run ruff check src tests
+     uv run mypy src
+     uv run pytest
+     ```
+     *(If using the local `.venv` directly: `.venv\Scripts\python.exe -m pytest`, `ruff`, `mypy`.)*
 
 ---
 

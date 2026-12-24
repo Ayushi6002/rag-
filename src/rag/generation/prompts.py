@@ -28,7 +28,9 @@ SECURITY & GROUNDING RULES (HIGHEST PRIORITY):
 7. If a question asks whether a table/value can be reproduced from an equation and required inputs
    are missing or mathematically inconsistent, explicitly report the missing inputs and
    inconsistency rather than inventing values.
-8. Return ONLY valid JSON matching the required schema."""
+8. Write mathematical formulas in plain text (e.g., sqrt(d_k), sum_i x_i) rather than LaTeX
+   backslash commands.
+9. Return ONLY valid JSON matching the required schema."""
 
 
 def build_user_prompt(

@@ -6,7 +6,7 @@
     "Barlas Oguz",
     "Sewon Min"
   ],
-  "source_path": "E:\\rcp\\rag\\data\\raw\\karpukhin_2020_dense_passage_retrieval.pdf",
+  "source_path": "data/raw/karpukhin_2020_dense_passage_retrieval.pdf",
   "source_filename": "karpukhin_2020_dense_passage_retrieval.pdf",
   "sha256": "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f",
   "page_count": 13,

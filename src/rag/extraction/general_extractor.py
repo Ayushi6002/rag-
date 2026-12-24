@@ -18,6 +18,7 @@ from typing import Any
 import pdfplumber
 import pymupdf
 
+from rag.config import to_project_relative
 from rag.extraction.pdf_extractor import _clean_paragraph_text, compute_sha256
 from rag.extraction.schemas import (
     AuditNote,
@@ -643,7 +644,7 @@ def extract_general_pdf(
         doc_id=doc_id,
         title=title,
         authors=authors,
-        source_path=str(pdf_path),
+        source_path=to_project_relative(pdf_path),
         source_filename=pdf_path.name,
         sha256=sha256,
         page_count=page_count,

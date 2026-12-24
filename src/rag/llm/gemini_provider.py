@@ -23,6 +23,15 @@ _RETRY_DELAY_RE = re.compile(
 )
 
 
+def safe_json_loads(raw_text: str) -> Any:
+    """Parse JSON, escaping stray LaTeX backslashes if initial decode fails."""
+    try:
+        return json.loads(raw_text)
+    except json.JSONDecodeError:
+        sanitized = re.sub(r'\\(?!["\\/bfnrtu]|u[0-9a-fA-F]{4})', r"\\\\", raw_text)
+        return json.loads(sanitized)
+
+
 class DailyQuotaExhaustedError(RuntimeError):
     """Raised when the provider signals daily quota exhaustion (no further retries)."""
 
@@ -141,7 +150,7 @@ class GeminiProvider:
                 )
                 latency_ms = (time.perf_counter() - t0) * 1000.0
                 raw_text = response.text or "{}"
-                parsed = GeneratedAnswerSchema.model_validate(json.loads(raw_text))
+                parsed = GeneratedAnswerSchema.model_validate(safe_json_loads(raw_text))
 
                 usage = getattr(response, "usage_metadata", None)
                 prompt_toks = int(getattr(usage, "prompt_token_count", 0) or 0)

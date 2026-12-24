@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 
 import pytest
 
-from rag.config import load_settings
+from rag.config import load_settings, resolve_project_path
 from rag.corpus.schemas import CorpusManifest
 
 
@@ -28,7 +27,7 @@ def test_corpus_has_at_least_20_verified_pdfs(manifest: CorpusManifest) -> None:
 
 def test_every_manifest_pdf_is_real_and_matches_sha256(manifest: CorpusManifest) -> None:
     for doc in manifest.documents:
-        path = Path(doc.local_path)
+        path = resolve_project_path(doc.local_path)
         assert path.exists(), f"Missing PDF on disk: {path}"
         assert path.read_bytes()[:5] == b"%PDF-", f"Invalid PDF header: {path}"
         assert doc.page_count > 0
@@ -63,3 +62,27 @@ def test_claim_audit_covers_refs_4_10_12_53(manifest: CorpusManifest) -> None:
         assert entry.seed_claim_quote.strip()
         assert entry.seed_pages, f"Missing seed pages for ref [{ref_num}]"
         assert entry.evidence.strip()
+
+
+def test_tracked_data_files_have_no_machine_specific_absolute_paths() -> None:
+    import re
+    import subprocess
+
+    settings = load_settings()
+    root = settings.paths.corpus_manifest.parent.parent
+    out = subprocess.check_output(
+        ["git", "ls-files", "data/"],
+        cwd=root,
+        text=True,
+    )
+    abs_pattern = re.compile(r'([A-Za-z]:\\\\[A-Za-z0-9_.-]{2,}\\\\|/(?:Users|home|root)/)')
+    offenders: list[str] = []
+    for rel in out.splitlines():
+        p = root / rel
+        exts = {".json", ".jsonl", ".yaml", ".yml", ".txt", ".md"}
+        if not p.is_file() or p.suffix.lower() not in exts:
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if abs_pattern.search(text):
+            offenders.append(rel)
+    assert not offenders, f"Tracked data files contain machine-specific absolute paths: {offenders}"

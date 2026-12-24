@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 
-from rag.config import load_settings
+from rag.config import load_settings, to_project_relative
 from rag.corpus.downloader import compute_sha256, download_and_verify, verify_pdf_file
 from rag.corpus.schemas import (
     ClaimAuditEntry,
@@ -406,7 +406,7 @@ def build_corpus_manifest() -> CorpusManifest:
         CorpusDocument(
             doc_id="gen_ai_as_a_general_purpose_technology",
             filename=seed_pdf.name,
-            local_path=str(seed_pdf.resolve()),
+            local_path=to_project_relative(seed_pdf),
             title=(
                 "Generative AI as a General-Purpose Technology: Foundations, Applications, "
                 "and Labor Market Implications Through 2030"

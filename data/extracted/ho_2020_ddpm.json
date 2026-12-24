@@ -6,7 +6,7 @@
     "Ajay Jain",
     "Pieter Abbeel"
   ],
-  "source_path": "E:\\rcp\\rag\\data\\raw\\ho_2020_denoising_diffusion.pdf",
+  "source_path": "data/raw/ho_2020_denoising_diffusion.pdf",
   "source_filename": "ho_2020_denoising_diffusion.pdf",
   "sha256": "aee5e07a802e8dfd2a386374c94fd61d1d056cb7e1e0fec4f28e8120ff5d8505",
   "page_count": 25,
