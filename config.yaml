@@ -5,9 +5,9 @@ paths:
   raw_dir: "data/raw"
   seed_pdf: "data/raw/gen ai as a general purpose technology.pdf"
   extracted_dir: "data/extracted"
-  chunks_dir: "data/chunks"
-  qdrant_dir: "data/qdrant_db"
-  bm25_index_path: "data/bm25_index/bm25.pkl"
+  chunks_dir: "data/single_doc/chunks"
+  qdrant_dir: "data/single_doc/qdrant_db"
+  bm25_index_path: "data/single_doc/bm25_index/bm25.pkl"
   corpus_manifest: "data/corpus_manifest.json"
   log_dir: "logs"
 
@@ -64,3 +64,7 @@ logging:
   level: "INFO"
   json_format: false
   log_file: "logs/rag.log"
+
+corpus:
+  seed_only: true
+  seed_doc_id: "gen_ai_as_a_general_purpose_technology"

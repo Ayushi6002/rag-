@@ -191,6 +191,8 @@ def test_tiny_chunk_merging_stays_within_420_tokens(bge_tokenizer: Any) -> None:
 
 
 def test_non_seed_tables_extracted_in_corpus(all_chunks: list[Chunk]) -> None:
+    if load_settings().corpus.seed_only:
+        pytest.skip("Single-document mode (corpus.seed_only=True)")
     non_seed_table_chunks = [
         c
         for c in all_chunks
@@ -210,6 +212,8 @@ def test_junk_table_detector_catches_chart_labels() -> None:
 
 
 def test_perez_excludes_references_and_keeps_appendices(all_chunks: list[Chunk]) -> None:
+    if load_settings().corpus.seed_only:
+        pytest.skip("Single-document mode (corpus.seed_only=True)")
     perez = [c for c in all_chunks if c.doc_id == "perez_2022_ignore_previous_prompt"]
     assert perez, "Missing Perez 2022 chunks"
     assert all("Abubakar Abid, Maheen Farooqi" not in c.text for c in perez)
@@ -308,6 +312,8 @@ def test_chunk_ids_deterministic_and_unverified_overrides_not_applied(
 
 def test_two_column_papers_detected_in_extraction_report() -> None:
     settings = load_settings()
+    if settings.corpus.seed_only:
+        pytest.skip("Single-document mode (corpus.seed_only=True)")
     rep_path = settings.paths.extracted_dir / "corpus_extraction_report.json"
     reps = json.loads(Path(rep_path).read_text(encoding="utf-8"))
     by_id = {r["doc_id"]: r for r in reps}
@@ -316,3 +322,11 @@ def test_two_column_papers_detected_in_extraction_report() -> None:
         by_id.get(did, {}).get("two_column_pages", 0) > 0
         for did in ("lewis_2020_rag", "karpukhin_2020_dpr", "goodfellow_2014_gans")
     )
+
+
+def test_single_doc_chunks_only_contain_seed_doc_id(all_chunks: list[Chunk]) -> None:
+    settings = load_settings()
+    if not settings.corpus.seed_only:
+        pytest.skip("Full-corpus mode (corpus.seed_only=False)")
+    assert len(all_chunks) > 0
+    assert {c.doc_id for c in all_chunks} == {settings.corpus.seed_doc_id}

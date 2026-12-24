@@ -37,6 +37,8 @@ def run_ingestion() -> dict[str, object]:
     settings = load_settings()
     chunks_path = settings.paths.chunks_dir / "chunks.jsonl"
     chunks = load_chunks_jsonl(chunks_path)
+    if settings.corpus.seed_only:
+        chunks = [c for c in chunks if c.doc_id == settings.corpus.seed_doc_id]
 
     t0 = time.perf_counter()
     embedder = BGEEmbedder(settings.models)

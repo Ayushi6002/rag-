@@ -100,6 +100,8 @@ def _run_idempotent_ingest(runtime: AppRuntime, *, force_reembed: bool) -> Inges
     t0 = time.perf_counter()
     chunks_path = runtime.settings.paths.chunks_dir / "chunks.jsonl"
     chunks = _load_chunks_file(chunks_path)
+    if runtime.settings.corpus.seed_only:
+        chunks = [c for c in chunks if c.doc_id == runtime.settings.corpus.seed_doc_id]
 
     cache = EmbeddingCache(runtime.settings.paths.chunks_dir)
     if not force_reembed:

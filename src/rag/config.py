@@ -158,6 +158,15 @@ class APIConfig(BaseModel):
     port: int = Field(default=8000, ge=1, le=65535)
 
 
+class CorpusConfig(BaseModel):
+    """Corpus scope settings (full corpus vs. seed-only single-document mode)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    seed_only: bool = False
+    seed_doc_id: str = "gen_ai_as_a_general_purpose_technology"
+
+
 class LoggingConfig(BaseModel):
     """Logging configuration."""
 
@@ -195,6 +204,7 @@ class Settings(BaseModel):
     validation: ValidationConfig
     api: APIConfig
     logging: LoggingConfig
+    corpus: CorpusConfig = Field(default_factory=CorpusConfig)
     env: EnvSecrets = Field(default_factory=EnvSecrets)
 
     @model_validator(mode="after")

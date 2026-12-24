@@ -1,0 +1,21 @@
+{
+  "total_chunks": 76,
+  "total_documents": 1,
+  "tokenizer_model": "BAAI/bge-base-en-v1.5",
+  "target_min_tokens": 300,
+  "target_max_tokens": 400,
+  "hard_max_tokens": 420,
+  "overlap_ratio": 0.12,
+  "token_min": 51,
+  "token_median": 275.0,
+  "token_max": 407,
+  "oversized_count": 0,
+  "chunks_per_document": {
+    "gen_ai_as_a_general_purpose_technology": 76
+  },
+  "ai_index_chunk_count": 0,
+  "ai_index_share_pct": 0.0,
+  "table_chunks_count": 13,
+  "split_table_chunks_count": 4,
+  "unverified_formula_chunks_count": 11
+}

@@ -118,3 +118,16 @@ def test_gemini_provider_configures_http_timeout_in_milliseconds(
     assert captured["has_key"] is True
     http_opts = captured["http_options"]
     assert getattr(http_opts, "timeout", None) == 45000
+
+
+def test_single_doc_config_uses_separate_paths_and_seed_only() -> None:
+    settings = load_settings(
+        config_path=DEFAULT_CONFIG_PATH,
+        env_path=PROJECT_ROOT / ".env",
+        project_root=PROJECT_ROOT,
+    )
+    assert settings.corpus.seed_only is True
+    assert settings.corpus.seed_doc_id == "gen_ai_as_a_general_purpose_technology"
+    assert "single_doc" in str(settings.paths.chunks_dir)
+    assert "single_doc" in str(settings.paths.qdrant_dir)
+    assert "single_doc" in str(settings.paths.bm25_index_path)

@@ -98,7 +98,13 @@ def run_phase4_pipeline() -> tuple[ChunkingReport, list[dict[str, object]], list
     all_chunks: list[Chunk] = []
     chunks_per_doc: dict[str, int] = {}
 
-    for doc_meta in manifest.documents:
+    target_docs = (
+        [d for d in manifest.documents if d.doc_id == settings.corpus.seed_doc_id]
+        if settings.corpus.seed_only
+        else manifest.documents
+    )
+
+    for doc_meta in target_docs:
         json_path = extracted_dir / f"{doc_meta.doc_id}.json"
 
         try:

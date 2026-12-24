@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -482,6 +483,7 @@
     }
 
     @media (pointer: coarse) {
+
       .ask-btn,
       select,
       input[type="number"],
@@ -491,6 +493,7 @@
     }
   </style>
 </head>
+
 <body>
   <a href="#main-heading" class="skip-link visually-hidden">Skip to main content</a>
 
@@ -498,14 +501,9 @@
     <div class="container header-inner">
       <div class="brand">
         <h1 id="main-heading" tabindex="-1">Cited RAG Assistant</h1>
-        <p>Ask questions grounded in the indexed generative AI &amp; labor-market corpus.</p>
+        <p>Ask questions grounded in the seed paper: Generative AI as a General-Purpose Technology (Leon, 2026).</p>
       </div>
-      <button
-        id="theme-toggle"
-        class="theme-toggle"
-        type="button"
-        aria-label="Switch color theme"
-      >
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme">
         Theme: System
       </button>
     </div>
@@ -521,16 +519,9 @@
             <p id="question-hint" class="hint">
               Enter 3 to 1,000 characters. Press Ctrl+Enter or click Ask.
             </p>
-            <textarea
-              id="question"
-              name="question"
-              rows="3"
-              minlength="3"
-              maxlength="1000"
-              required
+            <textarea id="question" name="question" rows="3" minlength="3" maxlength="1000" required
               aria-describedby="question-hint question-error"
-              placeholder="e.g., What is logistics managers' projected 2030 Disruption Index?"
-            ></textarea>
+              placeholder="e.g., What is logistics managers' projected 2030 Disruption Index?"></textarea>
             <p id="question-error" class="field-error" role="alert" hidden></p>
           </div>
 
@@ -547,16 +538,7 @@
 
             <div class="field">
               <label for="top-k">Top chunks (top_k)</label>
-              <input
-                id="top-k"
-                name="top_k"
-                type="number"
-                min="1"
-                max="10"
-                step="1"
-                value="5"
-                inputmode="numeric"
-              >
+              <input id="top-k" name="top_k" type="number" min="1" max="10" step="1" value="5" inputmode="numeric">
             </div>
 
             <div class="submit-wrap">
@@ -574,13 +556,7 @@
 
     <div id="network-alert" class="alert-banner" role="alert" hidden></div>
 
-    <section
-      id="answer-card"
-      class="card answer-card"
-      aria-labelledby="answer-heading"
-      aria-live="polite"
-      hidden
-    >
+    <section id="answer-card" class="card answer-card" aria-labelledby="answer-heading" aria-live="polite" hidden>
       <div class="answer-header">
         <div style="display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap;">
           <h2 id="answer-heading" style="margin: 0; font-size: 1.05rem;">Answer</h2>
@@ -608,7 +584,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      Answers are strictly grounded in retrieved document chunks and verified before display.
+      Answers are strictly grounded in retrieved chunks from the seed document and verified before display.
     </div>
   </footer>
 
@@ -948,4 +924,5 @@
     })();
   </script>
 </body>
+
 </html>
