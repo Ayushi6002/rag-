@@ -138,7 +138,7 @@ def test_retriever_supports_all_four_modes() -> None:
         retriever.retrieve("test", mode=bad)
 
 
-def test_multipart_keeps_full_query_and_retrieves_both_docs() -> None:
+def test_multipart_independent_subquestions_do_not_run_full_query() -> None:
     from rag.retrieval.multipart import retrieve_with_multipart
 
     seen_queries: list[str] = []
@@ -160,10 +160,61 @@ def test_multipart_keeps_full_query_and_retrieves_both_docs() -> None:
                 return [_scored("c_a", "doc_a", 2, 1, "hybrid")], 1.0
             return [_scored("c_b", "doc_b", 3, 1, "hybrid")], 1.0
 
+    # Independent sub-questions: only sub-queries are run (matches main).
     query = "How does Doc A handle attention and how does Doc B handle retrieval?"
     hits, _, sub_qs = retrieve_with_multipart(FakeRetriever(), query, top_k=5)  # type: ignore[arg-type]
     assert len(sub_qs) == 2
-    assert query in seen_queries
-    assert len(seen_queries) == 3
+    assert seen_queries == sub_qs
     doc_ids = {h.doc_id for h in hits}
     assert {"doc_a", "doc_b"}.issubset(doc_ids)
+
+
+def test_multipart_context_dependent_subquestion_runs_full_query() -> None:
+    from rag.retrieval.multipart import retrieve_with_multipart
+
+    seen_queries: list[str] = []
+
+    class FakeBM25:
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return []
+
+    class FakeRetriever:
+        bm25_store = FakeBM25()
+
+        def retrieve(
+            self, query: str, mode: str = "hybrid_rerank", top_k: int = 5
+        ) -> tuple[list[ScoredChunk], float]:
+            seen_queries.append(query)
+            return [_scored("c_a", "doc_a", 1, 1, "hybrid")], 1.0
+
+    # This follow-up uses both a definite relational reference and an anaphoric pronoun.
+    dep_query = "How does Doc A differ from Doc B and what is the difference between them?"
+    _, _, dep_sub_qs = retrieve_with_multipart(FakeRetriever(), dep_query, top_k=5)  # type: ignore[arg-type]
+    assert len(dep_sub_qs) == 2
+    assert dep_query in seen_queries
+    assert len(seen_queries) == 3
+    assert seen_queries[:2] == dep_sub_qs
+
+
+def test_multipart_context_dependent_subquestion_with_it_runs_full_query() -> None:
+    from rag.retrieval.multipart import retrieve_with_multipart
+
+    seen_queries: list[str] = []
+
+    class FakeBM25:
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return []
+
+    class FakeRetriever:
+        bm25_store = FakeBM25()
+
+        def retrieve(
+            self, query: str, mode: str = "hybrid_rerank", top_k: int = 5
+        ) -> tuple[list[ScoredChunk], float]:
+            seen_queries.append(query)
+            return [_scored("c_a", "doc_a", 1, 1, "hybrid")], 1.0
+
+    dep_query = "How does Doc A handle attention and how does it compare with Doc B?"
+    _, _, dep_sub_qs = retrieve_with_multipart(FakeRetriever(), dep_query, top_k=5)  # type: ignore[arg-type]
+    assert dep_query in seen_queries
+    assert len(seen_queries) == 3

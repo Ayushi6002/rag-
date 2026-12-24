@@ -16,6 +16,27 @@ _MULTIPART_SPLIT_RE = re.compile(
     r"\s+and\s+(?=(?:what|how|why|which|where|when|who|compare|can)\b)",
     re.IGNORECASE,
 )
+_ANAPHORIC_REFERENCE_RE = re.compile(
+    r"\b(?:it|its|itself|them|themselves|they|their|theirs|this|these|that|those|"
+    r"he|him|his|she|her|hers|we|us|our|ours|"
+    r"same|other|another|former|latter|remaining|both|either|neither|each)\b",
+    re.IGNORECASE,
+)
+_RELATIONAL_REFERENCE_RE = re.compile(
+    r"\b(?:difference|comparison|contrast|relationship|relation)\b",
+    re.IGNORECASE,
+)
+
+
+def subquery_requires_full_query(subquery: str) -> bool:
+    """Whether a sub-query is expressed as context-dependent discourse."""
+    return bool(
+        _ANAPHORIC_REFERENCE_RE.search(subquery)
+        or (
+            re.search(r"\bthe\b", subquery, re.IGNORECASE)
+            and _RELATIONAL_REFERENCE_RE.search(subquery)
+        )
+    )
 
 
 def split_multipart_query(query: str) -> list[str]:
@@ -73,8 +94,9 @@ def retrieve_with_multipart(
 
     t0 = time.perf_counter()
     per_sub_hits: list[list[ScoredChunk]] = []
-    # Keep the full query alongside sub-queries; put sub-queries first so each gets balanced slots.
-    queries_to_run = [*sub_queries, query.strip()]
+    # Include the full query only when a follow-up sub-question depends on prior context.
+    needs_full = any(subquery_requires_full_query(sq) for sq in sub_queries[1:])
+    queries_to_run = [*sub_queries, query.strip()] if needs_full else sub_queries
     for sq in queries_to_run:
         sq_hits, _ = retriever.retrieve(sq, mode=mode, top_k=top_k)
         per_sub_hits.append(sq_hits)
