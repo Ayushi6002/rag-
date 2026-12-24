@@ -70,6 +70,7 @@ class MappedCitation(BaseModel):
     page: int
     end_page: int
     section: str
+    snippet: str = ""
 
 
 class LLMResponse(BaseModel):

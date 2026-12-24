@@ -198,6 +198,7 @@ def test_query_returns_distinct_answered_abstained_and_validation_rejected() -> 
         assert data["status"] == "answered"
         assert "0.77" in data["answer"]
         assert data["citations"][0]["page"] == 19
+        assert "Logistics managers" in data["citations"][0]["snippet"]
         assert data["confidence"] == 0.94
         assert data["latency_ms"] >= 0.0
 
@@ -321,3 +322,35 @@ def test_ingest_token_protection_and_concurrency_lock(tmp_path: Path) -> None:
         assert ok.status_code == 200
         assert ok.json()["status"] == "completed"
         assert ok.json()["chunks_total"] == 10
+
+
+def test_web_ui_served_at_root_and_meets_constraints() -> None:
+    app = create_app(runtime=_make_runtime(MockLLMProvider()))
+    with TestClient(app) as client:
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert "text/html" in resp.headers["content-type"]
+        html = resp.text
+
+        # Required controls and defaults
+        assert 'id="question"' in html
+        assert 'id="ask-btn"' in html
+        assert 'id="mode"' in html
+        assert 'value="hybrid_rerank" selected' in html
+        assert 'id="top-k"' in html
+        assert '<meta name="color-scheme" content="light dark">' in html
+        assert "light-dark(" in html
+
+        # 5 example questions present
+        assert "What percentage of organizations reported using AI in 2024?" in html
+        assert "What is logistics managers' projected 2030 Disruption Index?" in html
+        assert "What weights does the paper use in the index?" in html
+        assert "How many hours per week did generative AI users save on average?" in html
+        assert "What is the paper's estimate for job losses in India?" in html
+
+        # Safety: textContent only (no innerHTML), no ingest controls or API keys
+        assert "innerHTML" not in html
+        assert "outerHTML" not in html
+        assert "/ingest" not in html
+        assert "X-Ingest-Token" not in html
+        assert "GEMINI_API_KEY" not in html

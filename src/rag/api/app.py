@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from rag.api.schemas import (
     HealthResponse,
@@ -195,6 +195,13 @@ def _build_default_runtime(settings: Settings) -> AppRuntime:
     )
 
 
+_UI_HTML_PATH = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+def _load_ui_html() -> str:
+    return _UI_HTML_PATH.read_text(encoding="utf-8")
+
+
 def create_app(
     *,
     runtime: AppRuntime | None = None,
@@ -256,6 +263,10 @@ def create_app(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid or missing X-Ingest-Token header.",
             )
+
+    @api.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def web_ui() -> HTMLResponse:
+        return HTMLResponse(content=_load_ui_html())
 
     @api.get("/health", response_model=HealthResponse)
     def health(rt: AppRuntime = Depends(get_runtime)) -> HealthResponse:  # noqa: B008

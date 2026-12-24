@@ -65,6 +65,7 @@ def map_citations_from_chunks(
                         page=ch.page,
                         end_page=ch.end_page,
                         section=ch.section,
+                        snippet=ch.text,
                     )
                 )
     return mapped

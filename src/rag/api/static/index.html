@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {
+      /* Storage may be blocked; fall back to system color-scheme. */
+    }
+  </script>
+  <title>Cited RAG Assistant</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f8fa, #0d1117);
+      --surface: light-dark(#ffffff, #161b22);
+      --surface-subtle: light-dark(#f0f3f6, #1f2630);
+      --border: light-dark(#d0d7de, #30363d);
+      --border-strong: light-dark(#8c959f, #6e7681);
+      --text: light-dark(#1f2328, #e6edf3);
+      --text-muted: light-dark(#57606a, #9da7b3);
+      --accent: light-dark(#0969da, #4493f8);
+      --accent-hover: light-dark(#0550ae, #6cb6ff);
+      --accent-text: light-dark(#ffffff, #0d1117);
+      --focus-ring: light-dark(#0969da, #58a6ff);
+
+      --badge-answered-bg: light-dark(#dafbe1, #132e1e);
+      --badge-answered-fg: light-dark(#116329, #56d364);
+      --badge-answered-bd: light-dark(#82e596, #2ea043);
+
+      --badge-abstained-bg: light-dark(#fff8c5, #2e2409);
+      --badge-abstained-fg: light-dark(#6c4800, #e3b341);
+      --badge-abstained-bd: light-dark(#e7c65a, #9e6a03);
+
+      --badge-rejected-bg: light-dark(#ffebe9, #361414);
+      --badge-rejected-fg: light-dark(#a40e26, #ff7b72);
+      --badge-rejected-bd: light-dark(#ffaba8, #f85149);
+
+      --badge-error-bg: light-dark(#fbefff, #2a183b);
+      --badge-error-fg: light-dark(#6639ba, #d2a8ff);
+      --badge-error-bd: light-dark(#d8b9ff, #8957e5);
+
+      --radius: 0.625rem;
+      --shadow: light-dark(0 1px 3px rgba(31, 35, 40, 0.08), 0 1px 4px rgba(0, 0, 0, 0.35));
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.55;
+      background-color: var(--bg);
+      color: var(--text);
+      min-block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      inset-block-start: 0.75rem;
+      inset-inline-start: 0.75rem;
+      z-index: 100;
+      padding: 0.625rem 1rem;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    :where(a, button, input, select, textarea, summary):focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: min(100%, 54rem);
+      margin-inline: auto;
+      padding-inline: 1rem;
+    }
+
+    header.site-header {
+      border-block-end: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.875rem;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-block-size: 44px;
+      padding: 0.5rem 0.875rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+    }
+
+    main {
+      flex: 1;
+      padding-block: 1.5rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
+    }
+
+    .query-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    textarea,
+    select,
+    input[type="number"] {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 0.5rem;
+      padding: 0.65rem 0.75rem;
+    }
+
+    textarea {
+      resize: vertical;
+      min-block-size: 5.5rem;
+    }
+
+    textarea[aria-invalid="true"] {
+      border-color: var(--badge-rejected-fg);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+      gap: 0.875rem;
+      align-items: end;
+    }
+
+    select,
+    input[type="number"] {
+      min-block-size: 46px;
+      width: 100%;
+    }
+
+    .submit-wrap {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .ask-btn {
+      min-block-size: 46px;
+      min-inline-size: 7.5rem;
+      width: 100%;
+      padding: 0.65rem 1.25rem;
+      border: 1px solid transparent;
+      border-radius: 0.5rem;
+      background: var(--accent);
+      color: var(--accent-text);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ask-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .ask-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .field-error {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--badge-rejected-fg);
+    }
+
+    .examples-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-block-start: 0.25rem;
+      border-block-start: 1px solid var(--border);
+    }
+
+    .examples-title {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .examples-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .example-btn {
+      min-block-size: 38px;
+      padding: 0.4rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      text-align: start;
+      cursor: pointer;
+    }
+
+    .example-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .alert-banner {
+      padding: 0.875rem 1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--badge-rejected-bd);
+      background: var(--badge-rejected-bg);
+      color: var(--badge-rejected-fg);
+      font-weight: 500;
+    }
+
+    .answer-card {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .answer-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem;
+      padding-block-end: 0.75rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge--answered {
+      background: var(--badge-answered-bg);
+      color: var(--badge-answered-fg);
+      border-color: var(--badge-answered-bd);
+    }
+
+    .badge--abstained {
+      background: var(--badge-abstained-bg);
+      color: var(--badge-abstained-fg);
+      border-color: var(--badge-abstained-bd);
+    }
+
+    .badge--validation_rejected {
+      background: var(--badge-rejected-bg);
+      color: var(--badge-rejected-fg);
+      border-color: var(--badge-rejected-bd);
+    }
+
+    .badge--provider_error {
+      background: var(--badge-error-bg);
+      color: var(--badge-error-fg);
+      border-color: var(--badge-error-bd);
+    }
+
+    .answer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .answer-body {
+      margin: 0;
+      font-size: 1.03rem;
+      white-space: pre-wrap;
+    }
+
+    .missing-box {
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .missing-box h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.9rem;
+    }
+
+    .missing-box ul {
+      margin: 0;
+      padding-inline-start: 1.25rem;
+      font-size: 0.9rem;
+    }
+
+    .citations-section h3 {
+      margin: 0 0 0.625rem;
+      font-size: 0.95rem;
+    }
+
+    .citations-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
+    .citation-item {
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--surface-subtle);
+      padding: 0.75rem 0.875rem;
+    }
+
+    .citation-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .citation-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    .citation-page {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .citation-section-label {
+      margin: 0.25rem 0 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .citation-details {
+      margin-block-start: 0.5rem;
+    }
+
+    .citation-details summary {
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--accent);
+      padding-block: 0.25rem;
+    }
+
+    .citation-snippet {
+      margin: 0.5rem 0 0;
+      padding: 0.75rem;
+      border-radius: 0.375rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+
+    footer.site-footer {
+      border-block-start: 1px solid var(--border);
+      padding-block: 1rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    @media (pointer: coarse) {
+      .ask-btn,
+      select,
+      input[type="number"],
+      .theme-toggle {
+        min-block-size: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-heading" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <h1 id="main-heading" tabindex="-1">Cited RAG Assistant</h1>
+        <p>Ask questions grounded in the indexed generative AI &amp; labor-market corpus.</p>
+      </div>
+      <button
+        id="theme-toggle"
+        class="theme-toggle"
+        type="button"
+        aria-label="Switch color theme"
+      >
+        Theme: System
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card" aria-labelledby="ask-heading">
+      <h2 id="ask-heading" class="visually-hidden">Ask a question</h2>
+      <search>
+        <form id="query-form" class="query-form" novalidate>
+          <div class="field">
+            <label for="question">Question</label>
+            <p id="question-hint" class="hint">
+              Enter 3 to 1,000 characters. Press Ctrl+Enter or click Ask.
+            </p>
+            <textarea
+              id="question"
+              name="question"
+              rows="3"
+              minlength="3"
+              maxlength="1000"
+              required
+              aria-describedby="question-hint question-error"
+              placeholder="e.g., What is logistics managers' projected 2030 Disruption Index?"
+            ></textarea>
+            <p id="question-error" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="controls-row">
+            <div class="field">
+              <label for="mode">Retrieval mode</label>
+              <select id="mode" name="mode">
+                <option value="hybrid_rerank" selected>Hybrid + Rerank (Default)</option>
+                <option value="hybrid">Hybrid (BM25 + Vector)</option>
+                <option value="vector">Vector (Dense)</option>
+                <option value="bm25">BM25 (Keyword)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="top-k">Top chunks (top_k)</label>
+              <input
+                id="top-k"
+                name="top_k"
+                type="number"
+                min="1"
+                max="10"
+                step="1"
+                value="5"
+                inputmode="numeric"
+              >
+            </div>
+
+            <div class="submit-wrap">
+              <button id="ask-btn" class="ask-btn" type="submit">Ask</button>
+            </div>
+          </div>
+
+          <div class="examples-section">
+            <p class="examples-title">Example questions</p>
+            <div class="examples-list" id="examples-list"></div>
+          </div>
+        </form>
+      </search>
+    </section>
+
+    <div id="network-alert" class="alert-banner" role="alert" hidden></div>
+
+    <section
+      id="answer-card"
+      class="card answer-card"
+      aria-labelledby="answer-heading"
+      aria-live="polite"
+      hidden
+    >
+      <div class="answer-header">
+        <div style="display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap;">
+          <h2 id="answer-heading" style="margin: 0; font-size: 1.05rem;">Answer</h2>
+          <span id="status-badge" class="badge"></span>
+        </div>
+        <div class="answer-meta">
+          <span id="response-time"></span>
+          <span id="response-mode"></span>
+        </div>
+      </div>
+
+      <p id="answer-body" class="answer-body"></p>
+
+      <div id="missing-box" class="missing-box" hidden>
+        <h3>Missing or unverified information</h3>
+        <ul id="missing-list"></ul>
+      </div>
+
+      <div id="citations-section" class="citations-section" hidden>
+        <h3>Citations</h3>
+        <ul id="citations-list" class="citations-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Answers are strictly grounded in retrieved document chunks and verified before display.
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const EXAMPLE_QUESTIONS = [
+        "What percentage of organizations reported using AI in 2024?",
+        "What is logistics managers' projected 2030 Disruption Index?",
+        "What weights does the paper use in the index?",
+        "How many hours per week did generative AI users save on average?",
+        "What is the paper's estimate for job losses in India?"
+      ];
+
+      const STATUS_LABELS = {
+        answered: "Answered",
+        abstained: "Abstained",
+        validation_rejected: "Validation Rejected",
+        provider_error: "Provider Error"
+      };
+
+      const form = document.getElementById("query-form");
+      const questionInput = document.getElementById("question");
+      const questionError = document.getElementById("question-error");
+      const modeSelect = document.getElementById("mode");
+      const topKInput = document.getElementById("top-k");
+      const askBtn = document.getElementById("ask-btn");
+      const examplesList = document.getElementById("examples-list");
+      const networkAlert = document.getElementById("network-alert");
+      const answerCard = document.getElementById("answer-card");
+      const statusBadge = document.getElementById("status-badge");
+      const responseTime = document.getElementById("response-time");
+      const responseMode = document.getElementById("response-mode");
+      const answerBody = document.getElementById("answer-body");
+      const missingBox = document.getElementById("missing-box");
+      const missingList = document.getElementById("missing-list");
+      const citationsSection = document.getElementById("citations-section");
+      const citationsList = document.getElementById("citations-list");
+      const themeToggle = document.getElementById("theme-toggle");
+      const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+      const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function getStoredTheme() {
+        try {
+          const val = localStorage.getItem("color-scheme");
+          return val === "light" || val === "dark" ? val : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function getEffectiveTheme() {
+        const stored = getStoredTheme();
+        if (stored) return stored;
+        return systemDarkQuery.matches ? "dark" : "light";
+      }
+
+      function syncThemeUI() {
+        const stored = getStoredTheme();
+        const effective = getEffectiveTheme();
+        if (colorSchemeMeta) {
+          colorSchemeMeta.content = stored || "light dark";
+        }
+        const targetLabel = effective === "dark" ? "light" : "dark";
+        themeToggle.textContent = stored
+          ? "Theme: " + (stored === "dark" ? "Dark" : "Light")
+          : "Theme: System (" + (effective === "dark" ? "Dark" : "Light") + ")";
+        themeToggle.setAttribute("aria-label", "Switch to " + targetLabel + " theme");
+      }
+
+      themeToggle.addEventListener("click", () => {
+        const effective = getEffectiveTheme();
+        const target = effective === "dark" ? "light" : "dark";
+        const systemTheme = systemDarkQuery.matches ? "dark" : "light";
+        try {
+          if (target === systemTheme) {
+            localStorage.removeItem("color-scheme");
+          } else {
+            localStorage.setItem("color-scheme", target);
+          }
+        } catch (_) {
+          if (colorSchemeMeta) {
+            colorSchemeMeta.content = target;
+          }
+        }
+        syncThemeUI();
+      });
+
+      systemDarkQuery.addEventListener("change", syncThemeUI);
+      window.addEventListener("storage", (event) => {
+        if (event.key === "color-scheme") syncThemeUI();
+      });
+      syncThemeUI();
+
+      for (const qText of EXAMPLE_QUESTIONS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "example-btn";
+        btn.textContent = qText;
+        btn.addEventListener("click", () => {
+          questionInput.value = qText;
+          clearQuestionError();
+          questionInput.focus();
+        });
+        examplesList.appendChild(btn);
+      }
+
+      function showQuestionError(msg) {
+        questionError.textContent = msg;
+        questionError.hidden = false;
+        questionInput.setAttribute("aria-invalid", "true");
+      }
+
+      function clearQuestionError() {
+        questionError.textContent = "";
+        questionError.hidden = true;
+        questionInput.removeAttribute("aria-invalid");
+      }
+
+      function clearNetworkAlert() {
+        networkAlert.textContent = "";
+        networkAlert.hidden = true;
+      }
+
+      function showNetworkAlert(msg) {
+        networkAlert.textContent = msg;
+        networkAlert.hidden = false;
+      }
+
+      function formatLatency(ms) {
+        if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
+        if (ms >= 1000) return (ms / 1000).toFixed(2) + " s";
+        return Math.round(ms) + " ms";
+      }
+
+      function clearElement(el) {
+        while (el.firstChild) {
+          el.removeChild(el.firstChild);
+        }
+      }
+
+      function renderAnswer(data, fallbackLatencyMs) {
+        const statusKey = STATUS_LABELS[data.status] ? data.status : "provider_error";
+        statusBadge.textContent = STATUS_LABELS[statusKey];
+        statusBadge.className = "badge badge--" + statusKey;
+
+        const latency = typeof data.latency_ms === "number" ? data.latency_ms : fallbackLatencyMs;
+        responseTime.textContent = "Response time: " + formatLatency(latency);
+        responseMode.textContent = data.mode ? "Mode: " + data.mode : "";
+
+        answerBody.textContent = data.answer || "";
+
+        clearElement(missingList);
+        const missingItems = Array.isArray(data.missing_info) ? data.missing_info : [];
+        if (missingItems.length > 0) {
+          for (const item of missingItems) {
+            const li = document.createElement("li");
+            li.textContent = String(item);
+            missingList.appendChild(li);
+          }
+          missingBox.hidden = false;
+        } else {
+          missingBox.hidden = true;
+        }
+
+        clearElement(citationsList);
+        const citations = Array.isArray(data.citations) ? data.citations : [];
+        if (citations.length > 0) {
+          for (const cit of citations) {
+            const li = document.createElement("li");
+            li.className = "citation-item";
+
+            const meta = document.createElement("div");
+            meta.className = "citation-meta";
+
+            const titleSpan = document.createElement("span");
+            titleSpan.className = "citation-title";
+            titleSpan.textContent = cit.title || cit.doc_id || "Document";
+
+            const pageSpan = document.createElement("span");
+            pageSpan.className = "citation-page";
+            const pageLabel = cit.end_page && cit.end_page > cit.page
+              ? "Pages " + cit.page + "–" + cit.end_page
+              : "Page " + cit.page;
+            pageSpan.textContent = pageLabel;
+
+            meta.appendChild(titleSpan);
+            meta.appendChild(pageSpan);
+            li.appendChild(meta);
+
+            if (cit.section) {
+              const secP = document.createElement("p");
+              secP.className = "citation-section-label";
+              secP.textContent = "Section: " + cit.section;
+              li.appendChild(secP);
+            }
+
+            const details = document.createElement("details");
+            details.className = "citation-details";
+
+            const summary = document.createElement("summary");
+            summary.textContent = "View source snippet";
+            details.appendChild(summary);
+
+            const snippetBox = document.createElement("div");
+            snippetBox.className = "citation-snippet";
+            snippetBox.textContent = cit.snippet || "No source snippet available.";
+            details.appendChild(snippetBox);
+
+            li.appendChild(details);
+            citationsList.appendChild(li);
+          }
+          citationsSection.hidden = false;
+        } else {
+          citationsSection.hidden = true;
+        }
+
+        answerCard.hidden = false;
+      }
+
+      questionInput.addEventListener("input", () => {
+        if (questionInput.value.trim().length >= 3) {
+          clearQuestionError();
+        }
+      });
+
+      questionInput.addEventListener("keydown", (event) => {
+        if (event.isComposing) return;
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          if (!askBtn.disabled) {
+            form.requestSubmit();
+          }
+        }
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearNetworkAlert();
+
+        const rawQuestion = questionInput.value.trim();
+        if (!rawQuestion) {
+          showQuestionError("Please enter a question before asking.");
+          questionInput.focus();
+          return;
+        }
+        if (rawQuestion.length < 3) {
+          showQuestionError("Please enter at least 3 characters.");
+          questionInput.focus();
+          return;
+        }
+        if (rawQuestion.length > 1000) {
+          showQuestionError("Questions must be 1,000 characters or fewer.");
+          questionInput.focus();
+          return;
+        }
+        clearQuestionError();
+
+        let topK = parseInt(topKInput.value, 10);
+        if (!Number.isFinite(topK) || topK < 1) topK = 1;
+        if (topK > 10) topK = 10;
+        topKInput.value = String(topK);
+
+        askBtn.disabled = true;
+        askBtn.textContent = "Asking...";
+        askBtn.setAttribute("aria-busy", "true");
+
+        const t0 = performance.now();
+        try {
+          const response = await fetch("/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question: rawQuestion,
+              mode: modeSelect.value,
+              top_k: topK
+            })
+          });
+          const elapsedMs = performance.now() - t0;
+
+          let payload = null;
+          try {
+            payload = await response.json();
+          } catch (_) {
+            payload = null;
+          }
+
+          if (response.status === 429) {
+            renderAnswer({
+              status: "provider_error",
+              answer: "Rate limit or daily quota reached (HTTP 429). Please wait a moment and try again.",
+              citations: [],
+              missing_info: [],
+              latency_ms: payload && typeof payload.latency_ms === "number" ? payload.latency_ms : elapsedMs,
+              mode: modeSelect.value
+            }, elapsedMs);
+            return;
+          }
+
+          if (response.status === 503) {
+            renderAnswer({
+              status: "provider_error",
+              answer: "The language model provider is temporarily unavailable (HTTP 503). Please try again shortly.",
+              citations: [],
+              missing_info: [],
+              latency_ms: payload && typeof payload.latency_ms === "number" ? payload.latency_ms : elapsedMs,
+              mode: modeSelect.value
+            }, elapsedMs);
+            return;
+          }
+
+          if (!response.ok) {
+            const detailMsg = response.status === 422
+              ? "The question or parameters could not be validated. Please check your input."
+              : "The server returned an unexpected error (HTTP " + response.status + ").";
+            showNetworkAlert(detailMsg);
+            return;
+          }
+
+          if (!payload) {
+            showNetworkAlert("Received an empty response from the server.");
+            return;
+          }
+
+          renderAnswer(payload, elapsedMs);
+        } catch (_) {
+          showNetworkAlert(
+            "Cannot reach the RAG server. Make sure the FastAPI server is running and try again."
+          );
+        } finally {
+          askBtn.disabled = false;
+          askBtn.textContent = "Ask";
+          askBtn.removeAttribute("aria-busy");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
