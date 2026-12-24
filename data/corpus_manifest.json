@@ -596,6 +596,20 @@
       "evidence": "Reference [53] is a 2025 paper on enterprise AI resource optimization whose full text is not in our local corpus. Without inspecting its text, we cannot verify whether it cites the 1000 TWh figure on p. 20; however, the p. 17 occupational task-exposure statistic (24% vs <4%) clearly belongs to ILO labor-exposure research rather than a resource-optimization paper.",
       "suggested_better_source": "p.17: Gmyrek, Berg & Bescond (2023), ILO Working Paper 96; p.20: IEA Electricity 2024 report.",
       "in_corpus_doc_id": null
+    },
+    {
+      "ref_number": 31,
+      "seed_claim_quote": "According to the 2024 Menlo Ventures enterprise survey, 51% adopted code copilots, 31% support chatbots, investments rose from $2.3B (2023) to $13.8B (2024), and 72% of leaders expect broader use [31].",
+      "seed_pages": [
+        13,
+        14
+      ],
+      "cited_reference_text": "Ziakis, C. Generative Artificial Intelligence Adoption: An Exploration of Challenges and Perceptions. In The Economic Impact of Small and Medium-Sized Enterprises; Springer Nature: Cham, Switzerland, 2024; pp. 213-231. [CrossRef]",
+      "cited_source_actual_topic": "SME generative AI adoption challenges and perceptions (Springer Nature book chapter by C. Ziakis, 2024).",
+      "verdict": "unsupported",
+      "evidence": "Seed text explicitly names the '2024 Menlo Ventures enterprise survey' for 51%/31%/$2.3B->$13.8B/72%, yet citation [31] points to Ziakis (2024) in a Springer Nature SME book. Additionally, Table 8 presents these figures under Manufacturing.",
+      "suggested_better_source": "Menlo Ventures (2024). The State of Generative AI in the Enterprise (not in local corpus).",
+      "in_corpus_doc_id": null
     }
   ]
 }

@@ -4259,6 +4259,30 @@
         "eq_6_page": 9,
         "eq_8_page": 16
       }
+    },
+    {
+      "note_id": "audit_ref31_menlo_ventures_misattribution",
+      "category": "equation_inconsistency",
+      "severity": "warning",
+      "page": 14,
+      "target_id": "table_8",
+      "summary": "Seed pp.13-14 and Table 8 attribute 51% code copilots, 31% support chatbots, $2.3B (2023) to $13.8B (2024) investment, and 72% leader expectations to the '2024 Menlo Ventures enterprise survey [31]', specifically under Manufacturing. However, reference [31] (p.25) actually cites Ziakis, C. (2024), Springer Nature SME chapter pp. 213-231, NOT a Menlo Ventures report.",
+      "details": {
+        "ref_number": 31,
+        "seed_pages": [
+          13,
+          14,
+          25
+        ],
+        "actual_ref_31": "Ziakis, C. Generative Artificial Intelligence Adoption: An Exploration of Challenges and Perceptions. In The Economic Impact of Small and Medium-Sized Enterprises; Springer Nature: Cham, Switzerland, 2024; pp. 213-231.",
+        "figures_flagged": [
+          "51%",
+          "31%",
+          "$2.3B to $13.8B",
+          "72%"
+        ],
+        "scope_note": "Cross-enterprise figures appear framed specifically as Manufacturing in seed Table 8; Menlo Ventures source PDF is not in the local corpus."
+      }
     }
   ],
   "removed_noise_counts": {

@@ -99,7 +99,6 @@ def sort_blocks_reading_order(
         else:
             spanning.append(b)
 
-    # Path 1: Classic multi-line prose column blocks (academic papers).
     left_prose = [b for b in left_col if len(str(b[4]).strip()) >= 80]
     right_prose = [b for b in right_col if len(str(b[4]).strip()) >= 80]
     left_big = [b for b in left_col if len(str(b[4]).strip()) >= 160]
@@ -109,9 +108,6 @@ def sort_blocks_reading_order(
         or (len(left_big) >= 1 and len(right_big) >= 1)
     )
 
-    # Path 2: Line-per-block mixed layouts (e.g. Stanford AI Index 2025).
-    # Require >= 2 left lines (>= 25 chars) sharing vertical bands with right lines (>= 25 chars),
-    # and exclude extreme top/bottom header/footer margin strips (handled by y > 70 check).
     left_lines = [b for b in left_col if len(str(b[4]).strip()) >= 25 and float(b[1]) > 70]
     right_lines = [b for b in right_col if len(str(b[4]).strip()) >= 25 and float(b[1]) > 70]
     paired_y_count = 0
@@ -128,8 +124,6 @@ def sort_blocks_reading_order(
     if not is_two_col:
         return sorted(text_blocks, key=lambda b: (round(float(b[1]), 1), float(b[0]))), False
 
-    # Partition the page vertically by full-width spanning blocks so each two-column
-    # band outputs ALL left-column blocks top-to-bottom, then ALL right-column blocks.
     spanning_sorted = sorted(spanning, key=lambda b: (round(float(b[1]), 1), float(b[0])))
     col_blocks = left_col + right_col
 

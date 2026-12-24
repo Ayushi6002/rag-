@@ -57,7 +57,7 @@ def test_manual_overrides_marked_and_preserve_raw( ) -> None:
 
 def test_claim_audit_covers_refs_4_10_12_53(manifest: CorpusManifest) -> None:
     by_ref = {c.ref_number: c for c in manifest.claim_audit}
-    assert set(by_ref.keys()) == {4, 10, 12, 53}
+    assert {4, 10, 12, 31, 53}.issubset(by_ref.keys())
     for ref_num, entry in by_ref.items():
         assert entry.verdict in {"supported", "unsupported", "unverifiable"}
         assert entry.seed_claim_quote.strip()

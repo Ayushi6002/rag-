@@ -176,6 +176,7 @@ class EnvSecrets(BaseModel):
     llm_provider: str | None = None
     gemini_api_key: str | None = None
     gemini_model: str | None = None
+    ingest_api_token: str | None = None
     log_level: str | None = None
 
 
@@ -235,12 +236,13 @@ def load_settings(
 ) -> Settings:
     """Load config.yaml merged with .env secrets and validate invariants.
 
-    Precedence for .env keys (GEMINI_MODEL, GEMINI_API_KEY, LLM_PROVIDER, LOG_LEVEL):
-    .env file > existing process environment > config.yaml > hardcoded default.
+    Precedence for env keys (GEMINI_MODEL, GEMINI_API_KEY, LLM_PROVIDER,
+    INGEST_API_TOKEN, LOG_LEVEL):
+    server process environment > .env file > config.yaml > hardcoded default.
     """
     if env_path.exists():
-        # override=True ensures edits in .env take effect over stale shell variables.
-        load_dotenv(dotenv_path=env_path, override=True)
+        # override=False ensures server/container environment variables take precedence.
+        load_dotenv(dotenv_path=env_path, override=False)
 
     data = load_yaml_config(config_path)
     settings = Settings.model_validate(data)
@@ -254,6 +256,7 @@ def load_settings(
         llm_provider=os.getenv("LLM_PROVIDER") or None,
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
         gemini_model=os.getenv("GEMINI_MODEL") or None,
+        ingest_api_token=os.getenv("INGEST_API_TOKEN") or None,
         log_level=os.getenv("LOG_LEVEL") or None,
     )
 

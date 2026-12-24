@@ -77,7 +77,7 @@ def test_env_overrides_provider_and_gemini_model(
     assert settings.env.gemini_model == "gemini-3.8-flash"
 
 
-def test_dotenv_gemini_model_overrides_stale_process_env(
+def test_server_env_overrides_dotenv_gemini_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     env_file = tmp_path / ".env"
@@ -93,7 +93,7 @@ def test_dotenv_gemini_model_overrides_stale_process_env(
         env_path=env_file,
         project_root=PROJECT_ROOT,
     )
-    assert settings.env.gemini_model == "gemini-3.6-flash"
+    assert settings.env.gemini_model == "gemini-3.8-flash"
 
 
 def test_gemini_provider_configures_http_timeout_in_milliseconds(

@@ -1,0 +1,1066 @@
+{
+  "questions_file": "eval/phase9_questions_48.jsonl",
+  "questions_sha256": "9b0bfa4e780a4dd3d74536f7d253ac523f28c0595a52df63286f66655dae6fb2",
+  "index_version": {
+    "chunks_sha256": "891656ffe418798d6df61693aa861caec1187b71879a4f56aa111fffbaa14339",
+    "chunks_count": 2065,
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+  },
+  "total_questions": 48,
+  "retrieval_scored_questions": 40,
+  "modes": {
+    "bm25": {
+      "recall_at_5": 0.825,
+      "mrr": 0.7167,
+      "full_hits": 31,
+      "total_scored": 40,
+      "mean_latency_ms": 9.4,
+      "p95_latency_ms": 16.1,
+      "per_category": {
+        "ambiguous": {
+          "n": 3,
+          "recall_at_5": 0.3333,
+          "mrr": 0.4167
+        },
+        "calculation": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.875
+        },
+        "comparison": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "exact_keyword": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "factual": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.75
+        },
+        "multi_document": {
+          "n": 4,
+          "recall_at_5": 0.25,
+          "mrr": 0.1875
+        },
+        "multi_page": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.75
+        },
+        "paraphrase": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.3958
+        },
+        "prompt_injection": {
+          "n": 1,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "table_lookup": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "typo": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.6458
+        }
+      },
+      "failures": [
+        {
+          "id": "p9_02",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.250",
+            "stanford_ai_index_2025:p.256",
+            "stanford_ai_index_2025:p.17"
+          ]
+        },
+        {
+          "id": "p9_13",
+          "category": "paraphrase",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "vaswani_2017_attention p.[4, 5]"
+          ],
+          "got": [
+            "gen_ai_as_a_general_purpose_technology:p.5",
+            "rombach_2021_latent_diffusion:p.26",
+            "devlin_2018_bert:p.3",
+            "vaswani_2017_attention:p.2",
+            "vaswani_2017_attention:p.2"
+          ]
+        },
+        {
+          "id": "p9_21",
+          "category": "multi_document",
+          "recall_at_5": 0.5,
+          "mrr": 0.5,
+          "missing": [
+            "ho_2020_ddpm p.[1]"
+          ],
+          "got": [
+            "rombach_2021_latent_diffusion:p.6",
+            "rombach_2021_latent_diffusion:p.1",
+            "ho_2020_ddpm:p.14",
+            "rombach_2021_latent_diffusion:p.7",
+            "rombach_2021_latent_diffusion:p.6"
+          ]
+        },
+        {
+          "id": "p9_22",
+          "category": "multi_document",
+          "recall_at_5": 0.5,
+          "mrr": 0.25,
+          "missing": [
+            "brown_2020_gpt3 p.[1]"
+          ],
+          "got": [
+            "brown_2020_gpt3:p.36",
+            "ouyang_2022_instructgpt:p.4",
+            "perez_2022_ignore_previous_prompt:p.10",
+            "ouyang_2022_instructgpt:p.1",
+            "brown_2020_gpt3:p.33"
+          ]
+        },
+        {
+          "id": "p9_23",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "chen_2021_codex p.[1]",
+            "stanford_ai_index_2025 p.[14]"
+          ],
+          "got": [
+            "chen_2021_codex:p.9",
+            "stanford_ai_index_2025:p.131",
+            "chen_2021_codex:p.6",
+            "stanford_ai_index_2025:p.423",
+            "chen_2021_codex:p.6"
+          ]
+        },
+        {
+          "id": "p9_24",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "eloundou_2023_gpts_are_gpts p.[1]",
+            "karpukhin_2020_dpr p.[1]"
+          ],
+          "got": [
+            "eloundou_2023_gpts_are_gpts:p.11",
+            "karpukhin_2020_dpr:p.6",
+            "eloundou_2023_gpts_are_gpts:p.11",
+            "gao_2023_rag_survey:p.9",
+            "eloundou_2023_gpts_are_gpts:p.2"
+          ]
+        },
+        {
+          "id": "p9_37",
+          "category": "ambiguous",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4, 19, 20]",
+            "gen_ai_as_a_general_purpose_technology p.[14]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.258",
+            "stanford_ai_index_2025:p.253",
+            "stanford_ai_index_2025:p.440",
+            "ouyang_2022_instructgpt:p.18",
+            "stanford_ai_index_2025:p.217"
+          ]
+        },
+        {
+          "id": "p9_39",
+          "category": "ambiguous",
+          "recall_at_5": 0.5,
+          "mrr": 0.25,
+          "missing": [
+            "eloundou_2023_gpts_are_gpts p.[1]"
+          ],
+          "got": [
+            "eloundou_2023_gpts_are_gpts:p.14",
+            "gen_ai_as_a_general_purpose_technology:p.15",
+            "eloundou_2023_gpts_are_gpts:p.19",
+            "gen_ai_as_a_general_purpose_technology:p.19",
+            "perez_2022_ignore_previous_prompt:p.12"
+          ]
+        },
+        {
+          "id": "p9_40",
+          "category": "ambiguous",
+          "recall_at_5": 0.5,
+          "mrr": 1.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[11, 12]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.270",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.24",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.3",
+            "stanford_ai_index_2025:p.19",
+            "perez_2022_ignore_previous_prompt:p.18"
+          ]
+        }
+      ]
+    },
+    "vector": {
+      "recall_at_5": 0.6,
+      "mrr": 0.4842,
+      "full_hits": 23,
+      "total_scored": 40,
+      "mean_latency_ms": 35.8,
+      "p95_latency_ms": 56.9,
+      "per_category": {
+        "ambiguous": {
+          "n": 3,
+          "recall_at_5": 0.1667,
+          "mrr": 0.3333
+        },
+        "calculation": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.625
+        },
+        "comparison": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.875
+        },
+        "exact_keyword": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.3833
+        },
+        "factual": {
+          "n": 4,
+          "recall_at_5": 0.25,
+          "mrr": 0.125
+        },
+        "multi_document": {
+          "n": 4,
+          "recall_at_5": 0.125,
+          "mrr": 0.125
+        },
+        "multi_page": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.4583
+        },
+        "paraphrase": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.5
+        },
+        "prompt_injection": {
+          "n": 1,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "table_lookup": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "typo": {
+          "n": 4,
+          "recall_at_5": 0.25,
+          "mrr": 0.25
+        }
+      },
+      "failures": [
+        {
+          "id": "p9_01",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[11, 12]"
+          ],
+          "got": [
+            "brynjolfsson_2023_genai_at_work_arxiv:p.17",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.3",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.45",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.1",
+            "gen_ai_as_a_general_purpose_technology:p.15"
+          ]
+        },
+        {
+          "id": "p9_02",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.250",
+            "stanford_ai_index_2025:p.256",
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.219",
+            "gen_ai_as_a_general_purpose_technology:p.2"
+          ]
+        },
+        {
+          "id": "p9_03",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[19]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.277",
+            "stanford_ai_index_2025:p.279",
+            "stanford_ai_index_2025:p.278",
+            "stanford_ai_index_2025:p.220",
+            "stanford_ai_index_2025:p.274"
+          ]
+        },
+        {
+          "id": "p9_09",
+          "category": "exact_keyword",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[20, 21]"
+          ],
+          "got": [
+            "goodfellow_2014_gans:p.8",
+            "kingma_2013_vae:p.6",
+            "ho_2020_ddpm:p.1",
+            "kingma_2013_vae:p.2",
+            "kingma_2013_vae:p.8"
+          ]
+        },
+        {
+          "id": "p9_15",
+          "category": "paraphrase",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gao_2023_rag_survey p.[1, 2]"
+          ],
+          "got": [
+            "lewis_2020_rag:p.6",
+            "lewis_2020_rag:p.4",
+            "lewis_2020_rag:p.4",
+            "lewis_2020_rag:p.3",
+            "gao_2023_rag_survey:p.3"
+          ]
+        },
+        {
+          "id": "p9_17",
+          "category": "multi_page",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[12, 13, 14]"
+          ],
+          "got": [
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "gen_ai_as_a_general_purpose_technology:p.10",
+            "gen_ai_as_a_general_purpose_technology:p.10",
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "gen_ai_as_a_general_purpose_technology:p.9"
+          ]
+        },
+        {
+          "id": "p9_21",
+          "category": "multi_document",
+          "recall_at_5": 0.5,
+          "mrr": 0.5,
+          "missing": [
+            "ho_2020_ddpm p.[1]"
+          ],
+          "got": [
+            "ho_2020_ddpm:p.5",
+            "rombach_2021_latent_diffusion:p.1",
+            "ho_2020_ddpm:p.14",
+            "rombach_2021_latent_diffusion:p.4",
+            "rombach_2021_latent_diffusion:p.26"
+          ]
+        },
+        {
+          "id": "p9_22",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "brown_2020_gpt3 p.[1]",
+            "ouyang_2022_instructgpt p.[1]"
+          ],
+          "got": [
+            "brown_2020_gpt3:p.8",
+            "ouyang_2022_instructgpt:p.3",
+            "brown_2020_gpt3:p.13",
+            "ouyang_2022_instructgpt:p.11",
+            "brown_2020_gpt3:p.22"
+          ]
+        },
+        {
+          "id": "p9_23",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "chen_2021_codex p.[1]",
+            "stanford_ai_index_2025 p.[14]"
+          ],
+          "got": [
+            "chen_2021_codex:p.10",
+            "stanford_ai_index_2025:p.131",
+            "chen_2021_codex:p.2",
+            "stanford_ai_index_2025:p.87",
+            "chen_2021_codex:p.2"
+          ]
+        },
+        {
+          "id": "p9_24",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "eloundou_2023_gpts_are_gpts p.[1]",
+            "karpukhin_2020_dpr p.[1]"
+          ],
+          "got": [
+            "eloundou_2023_gpts_are_gpts:p.3",
+            "karpukhin_2020_dpr:p.12",
+            "eloundou_2023_gpts_are_gpts:p.11",
+            "karpukhin_2020_dpr:p.7",
+            "eloundou_2023_gpts_are_gpts:p.10"
+          ]
+        },
+        {
+          "id": "p9_32",
+          "category": "calculation",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[14]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.250",
+            "stanford_ai_index_2025:p.256",
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.219"
+          ]
+        },
+        {
+          "id": "p9_33",
+          "category": "typo",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "ho_2020_ddpm p.[1]"
+          ],
+          "got": [
+            "ho_2020_ddpm:p.5",
+            "ho_2020_ddpm:p.14",
+            "ho_2020_ddpm:p.21",
+            "rombach_2021_latent_diffusion:p.26",
+            "gen_ai_as_a_general_purpose_technology:p.6"
+          ]
+        },
+        {
+          "id": "p9_34",
+          "category": "typo",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "vaswani_2017_attention p.[4, 5]"
+          ],
+          "got": [
+            "vaswani_2017_attention:p.8",
+            "vaswani_2017_attention:p.1",
+            "brown_2020_gpt3:p.19",
+            "ouyang_2022_instructgpt:p.49",
+            "brown_2020_gpt3:p.8"
+          ]
+        },
+        {
+          "id": "p9_35",
+          "category": "typo",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "chen_2021_codex p.[1]"
+          ],
+          "got": [
+            "chen_2021_codex:p.4",
+            "chen_2021_codex:p.6",
+            "chen_2021_codex:p.4",
+            "chen_2021_codex:p.3",
+            "stanford_ai_index_2025:p.130"
+          ]
+        },
+        {
+          "id": "p9_37",
+          "category": "ambiguous",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4, 19, 20]",
+            "gen_ai_as_a_general_purpose_technology p.[14]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.252",
+            "stanford_ai_index_2025:p.176",
+            "stanford_ai_index_2025:p.252",
+            "stanford_ai_index_2025:p.248",
+            "stanford_ai_index_2025:p.253"
+          ]
+        },
+        {
+          "id": "p9_39",
+          "category": "ambiguous",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[18, 19]",
+            "eloundou_2023_gpts_are_gpts p.[1]"
+          ],
+          "got": [
+            "eloundou_2023_gpts_are_gpts:p.16",
+            "eloundou_2023_gpts_are_gpts:p.11",
+            "eloundou_2023_gpts_are_gpts:p.19",
+            "eloundou_2023_gpts_are_gpts:p.6",
+            "gen_ai_as_a_general_purpose_technology:p.15"
+          ]
+        },
+        {
+          "id": "p9_40",
+          "category": "ambiguous",
+          "recall_at_5": 0.5,
+          "mrr": 1.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[11, 12]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.270",
+            "stanford_ai_index_2025:p.270",
+            "stanford_ai_index_2025:p.271",
+            "stanford_ai_index_2025:p.269",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.80"
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "recall_at_5": 0.7375,
+      "mrr": 0.6646,
+      "full_hits": 28,
+      "total_scored": 40,
+      "mean_latency_ms": 40.1,
+      "p95_latency_ms": 68.9,
+      "per_category": {
+        "ambiguous": {
+          "n": 3,
+          "recall_at_5": 0.1667,
+          "mrr": 0.3333
+        },
+        "calculation": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.75
+        },
+        "comparison": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "exact_keyword": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.875
+        },
+        "factual": {
+          "n": 4,
+          "recall_at_5": 0.5,
+          "mrr": 0.375
+        },
+        "multi_document": {
+          "n": 4,
+          "recall_at_5": 0.25,
+          "mrr": 0.375
+        },
+        "multi_page": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.625
+        },
+        "paraphrase": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.5833
+        },
+        "prompt_injection": {
+          "n": 1,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "table_lookup": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "typo": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.5625
+        }
+      },
+      "failures": [
+        {
+          "id": "p9_02",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.250",
+            "stanford_ai_index_2025:p.256",
+            "stanford_ai_index_2025:p.219",
+            "gen_ai_as_a_general_purpose_technology:p.2"
+          ]
+        },
+        {
+          "id": "p9_03",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[19]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.279",
+            "stanford_ai_index_2025:p.277",
+            "stanford_ai_index_2025:p.220",
+            "stanford_ai_index_2025:p.220",
+            "stanford_ai_index_2025:p.278"
+          ]
+        },
+        {
+          "id": "p9_19",
+          "category": "multi_page",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "es_2023_ragas p.[2, 3]"
+          ],
+          "got": [
+            "es_2023_ragas:p.5",
+            "es_2023_ragas:p.5",
+            "es_2023_ragas:p.5",
+            "es_2023_ragas:p.5",
+            "es_2023_ragas:p.4"
+          ]
+        },
+        {
+          "id": "p9_21",
+          "category": "multi_document",
+          "recall_at_5": 0.5,
+          "mrr": 0.5,
+          "missing": [
+            "ho_2020_ddpm p.[1]"
+          ],
+          "got": [
+            "ho_2020_ddpm:p.14",
+            "rombach_2021_latent_diffusion:p.1",
+            "ho_2020_ddpm:p.5",
+            "rombach_2021_latent_diffusion:p.1",
+            "rombach_2021_latent_diffusion:p.6"
+          ]
+        },
+        {
+          "id": "p9_22",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "brown_2020_gpt3 p.[1]",
+            "ouyang_2022_instructgpt p.[1]"
+          ],
+          "got": [
+            "brown_2020_gpt3:p.33",
+            "ouyang_2022_instructgpt:p.3",
+            "brown_2020_gpt3:p.8",
+            "ouyang_2022_instructgpt:p.11",
+            "ouyang_2022_instructgpt:p.3"
+          ]
+        },
+        {
+          "id": "p9_23",
+          "category": "multi_document",
+          "recall_at_5": 0.5,
+          "mrr": 1.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[14]"
+          ],
+          "got": [
+            "chen_2021_codex:p.1",
+            "stanford_ai_index_2025:p.131",
+            "chen_2021_codex:p.10",
+            "stanford_ai_index_2025:p.87",
+            "chen_2021_codex:p.6"
+          ]
+        },
+        {
+          "id": "p9_24",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "eloundou_2023_gpts_are_gpts p.[1]",
+            "karpukhin_2020_dpr p.[1]"
+          ],
+          "got": [
+            "eloundou_2023_gpts_are_gpts:p.11",
+            "karpukhin_2020_dpr:p.6",
+            "eloundou_2023_gpts_are_gpts:p.3",
+            "karpukhin_2020_dpr:p.7",
+            "eloundou_2023_gpts_are_gpts:p.11"
+          ]
+        },
+        {
+          "id": "p9_32",
+          "category": "calculation",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[14]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.250",
+            "stanford_ai_index_2025:p.256",
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.219"
+          ]
+        },
+        {
+          "id": "p9_35",
+          "category": "typo",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "chen_2021_codex p.[1]"
+          ],
+          "got": [
+            "chen_2021_codex:p.6",
+            "chen_2021_codex:p.2",
+            "chen_2021_codex:p.4",
+            "chen_2021_codex:p.8",
+            "chen_2021_codex:p.3"
+          ]
+        },
+        {
+          "id": "p9_37",
+          "category": "ambiguous",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4, 19, 20]",
+            "gen_ai_as_a_general_purpose_technology p.[14]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.253",
+            "stanford_ai_index_2025:p.258",
+            "stanford_ai_index_2025:p.248",
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "stanford_ai_index_2025:p.219"
+          ]
+        },
+        {
+          "id": "p9_39",
+          "category": "ambiguous",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[18, 19]",
+            "eloundou_2023_gpts_are_gpts p.[1]"
+          ],
+          "got": [
+            "eloundou_2023_gpts_are_gpts:p.19",
+            "eloundou_2023_gpts_are_gpts:p.11",
+            "eloundou_2023_gpts_are_gpts:p.14",
+            "eloundou_2023_gpts_are_gpts:p.27",
+            "gen_ai_as_a_general_purpose_technology:p.15"
+          ]
+        },
+        {
+          "id": "p9_40",
+          "category": "ambiguous",
+          "recall_at_5": 0.5,
+          "mrr": 1.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[11, 12]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.270",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.62",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.24",
+            "eloundou_2023_gpts_are_gpts:p.27",
+            "stanford_ai_index_2025:p.270"
+          ]
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "recall_at_5": 0.775,
+      "mrr": 0.6758,
+      "full_hits": 30,
+      "total_scored": 40,
+      "mean_latency_ms": 1043.3,
+      "p95_latency_ms": 1734.9,
+      "per_category": {
+        "ambiguous": {
+          "n": 3,
+          "recall_at_5": 0.1667,
+          "mrr": 0.3333
+        },
+        "calculation": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.75
+        },
+        "comparison": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "exact_keyword": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.6458
+        },
+        "factual": {
+          "n": 4,
+          "recall_at_5": 0.5,
+          "mrr": 0.375
+        },
+        "multi_document": {
+          "n": 4,
+          "recall_at_5": 0.375,
+          "mrr": 0.175
+        },
+        "multi_page": {
+          "n": 4,
+          "recall_at_5": 0.75,
+          "mrr": 0.75
+        },
+        "paraphrase": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.6875
+        },
+        "prompt_injection": {
+          "n": 1,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "table_lookup": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "typo": {
+          "n": 4,
+          "recall_at_5": 1.0,
+          "mrr": 0.875
+        }
+      },
+      "failures": [
+        {
+          "id": "p9_02",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.250",
+            "stanford_ai_index_2025:p.256",
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.219",
+            "gen_ai_as_a_general_purpose_technology:p.2"
+          ]
+        },
+        {
+          "id": "p9_03",
+          "category": "factual",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[19]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.277",
+            "stanford_ai_index_2025:p.220",
+            "stanford_ai_index_2025:p.220",
+            "stanford_ai_index_2025:p.220",
+            "stanford_ai_index_2025:p.279"
+          ]
+        },
+        {
+          "id": "p9_17",
+          "category": "multi_page",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[12, 13, 14]"
+          ],
+          "got": [
+            "gen_ai_as_a_general_purpose_technology:p.9",
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "gen_ai_as_a_general_purpose_technology:p.11",
+            "gen_ai_as_a_general_purpose_technology:p.2"
+          ]
+        },
+        {
+          "id": "p9_22",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "brown_2020_gpt3 p.[1]",
+            "ouyang_2022_instructgpt p.[1]"
+          ],
+          "got": [
+            "ouyang_2022_instructgpt:p.3",
+            "ouyang_2022_instructgpt:p.11",
+            "brown_2020_gpt3:p.13",
+            "brown_2020_gpt3:p.22",
+            "ouyang_2022_instructgpt:p.4"
+          ]
+        },
+        {
+          "id": "p9_23",
+          "category": "multi_document",
+          "recall_at_5": 0.5,
+          "mrr": 0.2,
+          "missing": [
+            "stanford_ai_index_2025 p.[14]"
+          ],
+          "got": [
+            "chen_2021_codex:p.6",
+            "stanford_ai_index_2025:p.4",
+            "chen_2021_codex:p.2",
+            "stanford_ai_index_2025:p.131",
+            "chen_2021_codex:p.1"
+          ]
+        },
+        {
+          "id": "p9_24",
+          "category": "multi_document",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "eloundou_2023_gpts_are_gpts p.[1]",
+            "karpukhin_2020_dpr p.[1]"
+          ],
+          "got": [
+            "gen_ai_as_a_general_purpose_technology:p.15",
+            "karpukhin_2020_dpr:p.6",
+            "eloundou_2023_gpts_are_gpts:p.3",
+            "karpukhin_2020_dpr:p.12",
+            "eloundou_2023_gpts_are_gpts:p.23"
+          ]
+        },
+        {
+          "id": "p9_32",
+          "category": "calculation",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[14]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.250",
+            "stanford_ai_index_2025:p.256",
+            "gen_ai_as_a_general_purpose_technology:p.2",
+            "stanford_ai_index_2025:p.219",
+            "stanford_ai_index_2025:p.219"
+          ]
+        },
+        {
+          "id": "p9_37",
+          "category": "ambiguous",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "stanford_ai_index_2025 p.[4, 19, 20]",
+            "gen_ai_as_a_general_purpose_technology p.[14]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.253",
+            "stanford_ai_index_2025:p.254",
+            "stanford_ai_index_2025:p.258",
+            "stanford_ai_index_2025:p.248",
+            "stanford_ai_index_2025:p.256"
+          ]
+        },
+        {
+          "id": "p9_39",
+          "category": "ambiguous",
+          "recall_at_5": 0.0,
+          "mrr": 0.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[18, 19]",
+            "eloundou_2023_gpts_are_gpts p.[1]"
+          ],
+          "got": [
+            "eloundou_2023_gpts_are_gpts:p.16",
+            "gen_ai_as_a_general_purpose_technology:p.15",
+            "eloundou_2023_gpts_are_gpts:p.11",
+            "eloundou_2023_gpts_are_gpts:p.3",
+            "gen_ai_as_a_general_purpose_technology:p.15"
+          ]
+        },
+        {
+          "id": "p9_40",
+          "category": "ambiguous",
+          "recall_at_5": 0.5,
+          "mrr": 1.0,
+          "missing": [
+            "gen_ai_as_a_general_purpose_technology p.[11, 12]"
+          ],
+          "got": [
+            "stanford_ai_index_2025:p.270",
+            "stanford_ai_index_2025:p.271",
+            "brynjolfsson_2023_genai_at_work_arxiv:p.21",
+            "stanford_ai_index_2025:p.269",
+            "stanford_ai_index_2025:p.270"
+          ]
+        }
+      ]
+    }
+  }
+}
