@@ -163,7 +163,7 @@ def test_multipart_keeps_full_query_and_retrieves_both_docs() -> None:
     query = "How does Doc A handle attention and how does Doc B handle retrieval?"
     hits, _, sub_qs = retrieve_with_multipart(FakeRetriever(), query, top_k=5)  # type: ignore[arg-type]
     assert len(sub_qs) == 2
-    assert seen_queries[0] == query
+    assert query in seen_queries
     assert len(seen_queries) == 3
     doc_ids = {h.doc_id for h in hits}
     assert {"doc_a", "doc_b"}.issubset(doc_ids)

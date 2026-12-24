@@ -23,13 +23,20 @@ _RETRY_DELAY_RE = re.compile(
 )
 
 
+_LATEX_ESCAPE_RE = re.compile(
+    r"(\\+)(?="
+    r"(?:frac|forall|fbox|times|text|theta|tau|tilde|triangle|beta|binom|bar|bmod|big)\b"
+    r'|(?!["\\/bfnrtu]|u[0-9a-fA-F]{4}))'
+)
+
+
 def safe_json_loads(raw_text: str) -> Any:
-    """Parse JSON, escaping stray LaTeX backslashes if initial decode fails."""
-    try:
-        return json.loads(raw_text)
-    except json.JSONDecodeError:
-        sanitized = re.sub(r'\\(?!["\\/bfnrtu]|u[0-9a-fA-F]{4})', r"\\\\", raw_text)
-        return json.loads(sanitized)
+    """Parse JSON, escaping stray LaTeX backslashes (including \\frac/\\times) safely."""
+    sanitized = _LATEX_ESCAPE_RE.sub(
+        lambda m: m.group(1) + "\\" if len(m.group(1)) % 2 == 1 else m.group(1),
+        raw_text,
+    )
+    return json.loads(sanitized)
 
 
 class DailyQuotaExhaustedError(RuntimeError):

@@ -73,8 +73,8 @@ def retrieve_with_multipart(
 
     t0 = time.perf_counter()
     per_sub_hits: list[list[ScoredChunk]] = []
-    # Keep the full query alongside sub-queries so cross-document comparisons retain full context.
-    queries_to_run = [query.strip(), *sub_queries]
+    # Keep the full query alongside sub-queries; put sub-queries first so each gets balanced slots.
+    queries_to_run = [*sub_queries, query.strip()]
     for sq in queries_to_run:
         sq_hits, _ = retriever.retrieve(sq, mode=mode, top_k=top_k)
         per_sub_hits.append(sq_hits)

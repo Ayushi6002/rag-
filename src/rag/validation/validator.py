@@ -100,12 +100,15 @@ class ResponseValidator:
         retrieved_chunks: list[ScoredChunk],
         *,
         fallback_answer: str = "I don't know based on the documents.",
+        query: str | None = None,
     ) -> ValidationResult:
         errors: list[str] = []
         invalid_citations: list[str] = []
         ungrounded_numbers: list[str] = []
         unsupported_claims: list[str] = []
         allowed_answer_numbers: set[str] = set()
+        if query:
+            allowed_answer_numbers.update(re.findall(r"\b(?:19|20)\d{2}\b", query))
 
         chunk_map = {c.chunk_id: c for c in retrieved_chunks}
 
@@ -162,7 +165,20 @@ class ResponseValidator:
                         lhs = parts[0].strip()
                         rhs = parts[-1].strip() if len(parts) >= 2 else ""
                         lhs_nums = _extract_numbers(lhs)
-                        missing_ops = [n for n in lhs_nums if n not in cited_numbers]
+                        # Allow 100 for percentage scaling (* 100 / / 100) and row-count divisors.
+                        allowed_calc_constants: set[str] = set()
+                        if re.search(r"[*/]\s*100\b", lhs):
+                            allowed_calc_constants.add("100")
+                        avg_match = re.search(r"\(([^()]+)\)\s*/\s*(\d+)\s*$", lhs)
+                        if avg_match:
+                            term_count = len(avg_match.group(1).split("+"))
+                            if term_count >= 2 and avg_match.group(2) == str(term_count):
+                                allowed_calc_constants.add(avg_match.group(2))
+                        missing_ops = [
+                            n
+                            for n in lhs_nums
+                            if n not in cited_numbers and n not in allowed_calc_constants
+                        ]
                         if not lhs_nums or missing_ops:
                             ungrounded_numbers.extend(missing_ops or [f"claim_{idx}: {note}"])
                             errors.append(
@@ -197,7 +213,8 @@ class ResponseValidator:
                                     allowed_answer_numbers.update(claim_nums)
                                     allowed_answer_numbers.update(rhs_nums)
                 else:
-                    missing_nums = [n for n in claim_nums if n not in cited_numbers]
+                    claim_allowed = cited_numbers | allowed_answer_numbers
+                    missing_nums = [n for n in claim_nums if n not in claim_allowed]
                     if missing_nums:
                         ungrounded_numbers.extend(missing_nums)
                         errors.append(

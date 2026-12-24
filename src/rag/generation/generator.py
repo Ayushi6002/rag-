@@ -152,6 +152,7 @@ class RAGGenerator:
                 llm_resp.structured,
                 retrieved_chunks,
                 fallback_answer=self.gen_config.fallback_answer,
+                query=query,
             )
             last_validation = validation
 

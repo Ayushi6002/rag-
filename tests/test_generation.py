@@ -428,10 +428,16 @@ def test_semantic_support_rejects_negated_claim_and_swapped_number() -> None:
 def test_safe_json_loads_handles_latex_backslashes() -> None:
     from rag.llm.gemini_provider import safe_json_loads
 
-    raw = r'{"answer": "Formula is \frac{Q K^T}{\sqrt{d_k}} with \alpha=0.5", "abstained": false}'
+    raw = (
+        r'{"answer": "Formula is \frac{Q K^T}{\sqrt{d_k}} \times \alpha=0.5",'
+        r' "escaped": "\\frac{1}{2}", "whitespace": "col1\tcol2\nline2", "abstained": false}'
+    )
     parsed = safe_json_loads(raw)
-    assert r"\sqrt{d_k}" in parsed["answer"]
+    assert r"\frac{Q K^T}{\sqrt{d_k}}" in parsed["answer"]
+    assert r"\times" in parsed["answer"]
     assert r"\alpha=0.5" in parsed["answer"]
+    assert parsed["escaped"] == r"\frac{1}{2}"
+    assert parsed["whitespace"] == "col1\tcol2\nline2"
 
 
 def test_system_prompt_requests_plain_text_formulas() -> None:
@@ -532,3 +538,48 @@ def test_validator_calculation_and_answer_number_grounding() -> None:
     res_ungrounded = validator.validate(ungrounded_ans, chunks)
     assert res_ungrounded.is_valid is False
     assert "999" in res_ungrounded.ungrounded_numbers
+
+    # 5. Average divided by count of rows -> MUST PASS.
+    avg_chunks = [_chunk("cid-avg", "doc_1", 1, "Scores were 10, 20, and 30.")]
+    avg_ans = GeneratedAnswerSchema(
+        answer="The average score is 20.",
+        claims=[
+            Claim(
+                text="The average score is 20.",
+                chunk_ids=["cid-avg"],
+                is_calculation=True,
+                calculation_note="(10 + 20 + 30) / 3 = 20",
+            )
+        ],
+        confidence=0.95,
+        abstained=False,
+    )
+    assert validator.validate(avg_ans, avg_chunks).is_valid is True
+
+    # 6. Percentage calculation (* 100) -> MUST PASS.
+    pct_chunks = [_chunk("cid-pct", "doc_1", 1, "50 out of 200 items passed.")]
+    pct_ans = GeneratedAnswerSchema(
+        answer="25% of items passed.",
+        claims=[
+            Claim(
+                text="25% of items passed.",
+                chunk_ids=["cid-pct"],
+                is_calculation=True,
+                calculation_note="50 / 200 * 100 = 25%",
+            )
+        ],
+        confidence=0.95,
+        abstained=False,
+    )
+    assert validator.validate(pct_ans, pct_chunks).is_valid is True
+
+    # 7. Year repeated from the question -> MUST PASS.
+    yr_chunks = [_chunk("cid-yr", "doc_1", 1, "Adoption reached 78%.")]
+    yr_ans = GeneratedAnswerSchema(
+        answer="In 2024, adoption reached 78%.",
+        claims=[Claim(text="In 2024, adoption reached 78%.", chunk_ids=["cid-yr"])],
+        confidence=0.95,
+        abstained=False,
+    )
+    res_yr = validator.validate(yr_ans, yr_chunks, query="What was adoption in 2024?")
+    assert res_yr.is_valid is True
