@@ -43,10 +43,8 @@ def _chunk_defines_ref(chunk: ScoredChunk, canon_label: str) -> bool:
     kind, num = canon_label.split()
     txt = chunk.text
     if kind == "table":
-        return bool(
-            re.search(rf"(?im)^\s*Table\s+{num}\.", txt)
-            or (chunk.chunk_type == "table" and f"Table {num}" in txt)
-        )
+        has_label = bool(re.search(rf"(?im)^\s*Table\s+{num}\.", txt))
+        return bool(chunk.chunk_type == "table" and has_label) or (has_label and "|" in txt)
     # Equation definition: contains the display equation number "(num)" near '='.
     return bool(re.search(rf"=\s*[^\n]{{0,120}}\({num}\)|\(\s*{num}\s*\)\s*$", txt, re.M))
 
@@ -59,27 +57,39 @@ def expand_cross_references(
     top_k: int = 5,
     max_added: int = 2,
 ) -> list[ScoredChunk]:
-    """Ensure referenced Table/Equation definitions from the same doc are in top_k."""
+    """Append missing Table/Equation definitions mentioned by retrieved or requested text."""
     if not hits:
         return hits
 
-    query_refs = _extract_refs_from_text(query)
-    if not query_refs:
-        return hits
-
-    # Focus on the primary document already surfaced by retrieval.
     primary_doc_id = hits[0].doc_id
-    existing_ids = {h.chunk_id for h in hits}
-    missing_refs: list[tuple[str, str]] = []
-    for canon, phrase in query_refs:
-        if not any(h.doc_id == primary_doc_id and _chunk_defines_ref(h, canon) for h in hits):
-            missing_refs.append((canon, phrase))
+    requested: list[tuple[str, str, str]] = []
+    seen_requested: set[tuple[str, str]] = set()
 
-    if not missing_refs:
+    for canon, phrase in _extract_refs_from_text(query):
+        key = (primary_doc_id, canon)
+        if key not in seen_requested:
+            seen_requested.add(key)
+            requested.append((primary_doc_id, canon, phrase))
+
+    for hit in hits:
+        for canon, phrase in _extract_refs_from_text(hit.text):
+            key = (hit.doc_id, canon)
+            if key not in seen_requested:
+                seen_requested.add(key)
+                requested.append((hit.doc_id, canon, phrase))
+
+    if not requested:
         return hits
+
+    existing_ids = {h.chunk_id for h in hits}
+    missing_refs = [
+        (doc_id, canon, phrase)
+        for doc_id, canon, phrase in requested
+        if not any(h.doc_id == doc_id and _chunk_defines_ref(h, canon) for h in hits)
+    ]
 
     added: list[ScoredChunk] = []
-    for canon, phrase in missing_refs:
+    for doc_id, canon, phrase in missing_refs:
         if len(added) >= max_added:
             break
         candidates = bm25_store.search(phrase, top_k=40)
@@ -87,7 +97,7 @@ def expand_cross_references(
             (
                 c
                 for c in candidates
-                if c.doc_id == primary_doc_id
+                if c.doc_id == doc_id
                 and c.chunk_id not in existing_ids
                 and _chunk_defines_ref(c, canon)
             ),
@@ -97,7 +107,7 @@ def expand_cross_references(
         # get tokenized without punctuation in BM25.
         if match is None:
             for ch in bm25_store._chunks:  # noqa: SLF001
-                if ch.doc_id != primary_doc_id or ch.chunk_id in existing_ids:
+                if ch.doc_id != doc_id or ch.chunk_id in existing_ids:
                     continue
                 sc = ScoredChunk(
                     chunk_id=ch.chunk_id,
@@ -125,25 +135,7 @@ def expand_cross_references(
     if not added:
         return hits
 
-    # Preserve top hits while making room for missing referenced definitions inside top_k.
-    # Never drop a hit that defines another requested ref.
-    protected_ids: set[str] = set()
-    for canon, _ in query_refs:
-        for h in hits:
-            if h.doc_id == primary_doc_id and _chunk_defines_ref(h, canon):
-                protected_ids.add(h.chunk_id)
-                break
-
     merged = list(hits)
     for new_ch in added:
-        if len(merged) < top_k:
-            merged.append(new_ch)
-            continue
-        # Replace the lowest-ranked non-protected chunk.
-        for idx in range(len(merged) - 1, -1, -1):
-            if merged[idx].chunk_id not in protected_ids:
-                merged[idx] = new_ch
-                protected_ids.add(new_ch.chunk_id)
-                break
-
-    return [ch.model_copy(update={"rank": i}) for i, ch in enumerate(merged[:top_k], 1)]
+        merged.append(new_ch.model_copy(update={"rank": len(merged) + 1}))
+    return merged

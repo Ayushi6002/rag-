@@ -10,6 +10,7 @@ import pytest
 
 from rag.chunking.schemas import Chunk
 from rag.config import RetrievalConfig
+from rag.retrieval.reference_expansion import expand_cross_references
 from rag.retrieval.retriever import HybridRetriever
 from rag.retrieval.rrf import reciprocal_rank_fusion
 from rag.store.cleanup_and_cache import strip_boilerplate_from_chunks
@@ -108,8 +109,7 @@ def test_retriever_supports_all_four_modes() -> None:
         ) -> list[ScoredChunk]:
             rev = list(reversed(candidates))[:top_k]
             return [
-                c.model_copy(update={"rank": i, "source": "reranked"})
-                for i, c in enumerate(rev, 1)
+                c.model_copy(update={"rank": i, "source": "reranked"}) for i, c in enumerate(rev, 1)
             ]
 
     retriever = HybridRetriever(
@@ -136,6 +136,65 @@ def test_retriever_supports_all_four_modes() -> None:
     with pytest.raises(ValueError):
         bad: Any = "invalid_mode"
         retriever.retrieve("test", mode=bad)
+
+
+def test_cross_reference_expansion_appends_same_document_definition() -> None:
+    mention = _scored("mention", "doc_a", 1, 1, "rerank")
+    mention = mention.model_copy(
+        update={"text": "Table 10 projects the 2030 results.", "prefixed_text": "Table 10"}
+    )
+    other_table = _scored("other_table", "doc_b", 1, 1, "bm25")
+    other_table = other_table.model_copy(
+        update={
+            "chunk_type": "table",
+            "text": "Table 10. Results from another document.",
+        }
+    )
+    same_table = _scored("same_table", "doc_a", 2, 1, "bm25")
+    same_table = same_table.model_copy(
+        update={"chunk_type": "table", "text": "Table 10. Projected values.\n| A | B |"}
+    )
+
+    class FakeBM25:
+        _chunks = [other_table, same_table]
+
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return [other_table, same_table]
+
+    expanded = expand_cross_references(
+        "What are the 2030 results?",
+        [mention],
+        FakeBM25(),  # type: ignore[arg-type]
+    )
+
+    assert [h.chunk_id for h in expanded[:1]] == ["mention"]
+    assert [h.chunk_id for h in expanded[1:]] == ["same_table"]
+    assert all(h.doc_id != "doc_b" for h in expanded)
+
+
+def test_cross_reference_expansion_never_uses_other_document_definition() -> None:
+    mention = _scored("mention", "doc_a", 1, 1, "rerank")
+    mention = mention.model_copy(
+        update={"text": "Equation 7 is discussed below.", "prefixed_text": "Equation 7"}
+    )
+    other_equation = _scored("other_equation", "doc_b", 1, 1, "bm25")
+    other_equation = other_equation.model_copy(
+        update={"chunk_type": "equation", "text": "Example = value (7)"}
+    )
+
+    class FakeBM25:
+        _chunks = [other_equation]
+
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return [other_equation]
+
+    expanded = expand_cross_references(
+        "What does it say?",
+        [mention],
+        FakeBM25(),  # type: ignore[arg-type]
+    )
+
+    assert [h.chunk_id for h in expanded] == ["mention"]
 
 
 def test_multipart_independent_subquestions_do_not_run_full_query() -> None:
