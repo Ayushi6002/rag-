@@ -90,7 +90,7 @@ def run_phase9_retrieval_benchmark() -> dict[str, Any]:
                         {
                             "id": q["id"],
                             "category": q["category"],
-                            "recall_at_5": r5,
+                            "hit_at_5": r5,
                             "mrr": round(mrr, 4),
                             "missing": missing,
                             "got": [f"{h.doc_id}:p.{h.page}" for h in hits],
@@ -102,13 +102,13 @@ def run_phase9_retrieval_benchmark() -> dict[str, Any]:
             per_category = {
                 cat: {
                     "n": len(vals),
-                    "recall_at_5": round(statistics.mean(v[0] for v in vals), 4),
+                    "hit_at_5": round(statistics.mean(v[0] for v in vals), 4),
                     "mrr": round(statistics.mean(v[1] for v in vals), 4),
                 }
                 for cat, vals in sorted(by_cat.items())
             }
             mode_results[mode] = {
-                "recall_at_5": round(statistics.mean(recalls), 4),
+                "hit_at_5": round(statistics.mean(recalls), 4),
                 "mrr": round(statistics.mean(mrrs), 4),
                 "full_hits": sum(1 for r in recalls if r == 1.0),
                 "total_scored": len(scored_questions),
@@ -142,7 +142,7 @@ def run_phase9_retrieval_benchmark() -> dict[str, Any]:
         for mode in modes:
             m = mode_results[mode]
             print(
-                f"  {mode:<14} | Recall@5={m['recall_at_5']:.4f} | MRR={m['mrr']:.4f} | "
+                f"  {mode:<14} | Hit@5={m['hit_at_5']:.4f} | MRR={m['mrr']:.4f} | "
                 f"Full={m['full_hits']}/{m['total_scored']} | "
                 f"Mean={m['mean_latency_ms']}ms p95={m['p95_latency_ms']}ms | "
                 f"Incomplete={len(m['failures'])}"

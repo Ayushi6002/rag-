@@ -5,7 +5,7 @@
   "modes": {
     "bm25": {
       "evaluated": 21,
-      "recall_at_5": 1.0,
+      "hit_at_5": 1.0,
       "mrr": 0.881,
       "full_recall_count": 20,
       "mean_latency_ms": 2.3,
@@ -13,7 +13,7 @@
     },
     "vector": {
       "evaluated": 21,
-      "recall_at_5": 0.9524,
+      "hit_at_5": 0.9524,
       "mrr": 0.8468,
       "full_recall_count": 18,
       "mean_latency_ms": 364.0,
@@ -21,7 +21,7 @@
     },
     "hybrid": {
       "evaluated": 21,
-      "recall_at_5": 1.0,
+      "hit_at_5": 1.0,
       "mrr": 0.9087,
       "full_recall_count": 19,
       "mean_latency_ms": 97.0,
@@ -29,7 +29,7 @@
     },
     "hybrid_rerank": {
       "evaluated": 21,
-      "recall_at_5": 0.9524,
+      "hit_at_5": 0.9524,
       "mrr": 0.9143,
       "full_recall_count": 19,
       "mean_latency_ms": 1666.7,

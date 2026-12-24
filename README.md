@@ -3,10 +3,14 @@
 > **Single-Document Mode (`single-doc` branch):** Configured via `corpus.seed_only: true` in `config.yaml` to index and query **only** `data/raw/gen ai as a general purpose technology.pdf` (M. Leon, *Big Data Cogn. Comput.* 2026, 10, 69; 76 chunks) using separate paths under `data/single_doc/` so the 21-document index remains intact.
 >
 > **Single-Doc Offline Retrieval (21 answerable/partial questions, 27 abstain/clarify):**
-> - `bm25`: Recall@5 `1.0000`, MRR `0.8810`, Full `20/21`, Mean `2.3 ms`
-> - `vector`: Recall@5 `0.9524`, MRR `0.8468`, Full `18/21`, Mean `364.0 ms`
-> - `hybrid`: Recall@5 `1.0000`, MRR `0.9087`, Full `19/21`, Mean `97.0 ms`
-> - `hybrid_rerank`: Recall@5 `0.9524`, MRR `0.9143`, Full `19/21`, Mean `1666.7 ms`
+> - `bm25`: Hit@5 `1.0000`, MRR `0.8810`, Full `20/21`, Mean `2.3 ms`
+> - `vector`: Hit@5 `0.9524`, MRR `0.8468`, Full `18/21`, Mean `364.0 ms`
+> - `hybrid`: Hit@5 `1.0000`, MRR `0.9087`, Full `19/21`, Mean `97.0 ms`
+> - `hybrid_rerank`: Hit@5 `0.9524`, MRR `0.9143`, Full `19/21`, Mean `1666.7 ms`
+>
+> - **Hit@5:** Binary score (`1` if at least one expected page appears in the top 5 results, else `0`).
+> - **Full hits:** Number of questions where *every* expected page appears in the top 5 results.
+> - *Note:* Evaluating 21 questions over 76 chunks is a small, easy test and should not be over-interpreted as a hard benchmark.
 
 A typed, modular Python Retrieval-Augmented Generation (RAG) system built with **FastAPI**, **PyMuPDF + pdfplumber**, **`sentence-transformers` (`BAAI/bge-base-en-v1.5`)**, **local Qdrant**, **BM25**, **cross-encoder reranking (`cross-encoder/ms-marco-MiniLM-L-6-v2`)**, and a swappable **LLM interface** (`GeminiProvider` + offline `MockLLMProvider`).
 
