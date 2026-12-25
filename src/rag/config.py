@@ -138,7 +138,7 @@ class LLMConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    default_provider: Literal["gemini", "mock"] = "gemini"
+    default_provider: Literal["gemini", "groq", "mock"] = "gemini"
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     max_output_tokens: int = Field(default=1024, ge=64, le=8192)
     timeout_seconds: int = Field(default=60, ge=5, le=300)
@@ -192,6 +192,10 @@ class EnvSecrets(BaseModel):
     llm_provider: str | None = None
     gemini_api_key: str | None = None
     gemini_model: str | None = None
+    ollama_api_key: str | None = None
+    ollama_url: str | None = None
+    groq_api_key: str | None = None
+    groq_model: str | None = None
     ingest_api_token: str | None = None
     log_level: str | None = None
 
@@ -252,8 +256,8 @@ def load_settings(
 ) -> Settings:
     """Load config.yaml merged with .env secrets and validate invariants.
 
-    Precedence for env keys (GEMINI_MODEL, GEMINI_API_KEY, LLM_PROVIDER,
-    INGEST_API_TOKEN, LOG_LEVEL):
+    Precedence for env keys (GEMINI_MODEL, GEMINI_API_KEY, GROQ_MODEL, GROQ_API_KEY,
+    LLM_PROVIDER, INGEST_API_TOKEN, LOG_LEVEL):
     server process environment > .env file > config.yaml > hardcoded default.
     """
     if env_path.exists():
@@ -272,6 +276,10 @@ def load_settings(
         llm_provider=os.getenv("LLM_PROVIDER") or None,
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
         gemini_model=os.getenv("GEMINI_MODEL") or None,
+        ollama_api_key=os.getenv("OLLAMA_API_KEY") or None,
+        ollama_url=os.getenv("OLLAMA_URL") or None,
+        groq_api_key=os.getenv("GROQ_API_KEY") or None,
+        groq_model=os.getenv("GROQ_MODEL") or None,
         ingest_api_token=os.getenv("INGEST_API_TOKEN") or None,
         log_level=os.getenv("LOG_LEVEL") or None,
     )
