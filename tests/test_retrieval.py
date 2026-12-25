@@ -10,6 +10,7 @@ import pytest
 
 from rag.chunking.schemas import Chunk
 from rag.config import RetrievalConfig
+from rag.retrieval.reference_expansion import expand_cross_references
 from rag.retrieval.retriever import HybridRetriever
 from rag.retrieval.rrf import reciprocal_rank_fusion
 from rag.store.cleanup_and_cache import strip_boilerplate_from_chunks
@@ -108,8 +109,7 @@ def test_retriever_supports_all_four_modes() -> None:
         ) -> list[ScoredChunk]:
             rev = list(reversed(candidates))[:top_k]
             return [
-                c.model_copy(update={"rank": i, "source": "reranked"})
-                for i, c in enumerate(rev, 1)
+                c.model_copy(update={"rank": i, "source": "reranked"}) for i, c in enumerate(rev, 1)
             ]
 
     retriever = HybridRetriever(
@@ -138,7 +138,66 @@ def test_retriever_supports_all_four_modes() -> None:
         retriever.retrieve("test", mode=bad)
 
 
-def test_multipart_keeps_full_query_and_retrieves_both_docs() -> None:
+def test_cross_reference_expansion_appends_same_document_definition() -> None:
+    mention = _scored("mention", "doc_a", 1, 1, "rerank")
+    mention = mention.model_copy(
+        update={"text": "Table 10 projects the 2030 results.", "prefixed_text": "Table 10"}
+    )
+    other_table = _scored("other_table", "doc_b", 1, 1, "bm25")
+    other_table = other_table.model_copy(
+        update={
+            "chunk_type": "table",
+            "text": "Table 10. Results from another document.",
+        }
+    )
+    same_table = _scored("same_table", "doc_a", 2, 1, "bm25")
+    same_table = same_table.model_copy(
+        update={"chunk_type": "table", "text": "Table 10. Projected values.\n| A | B |"}
+    )
+
+    class FakeBM25:
+        _chunks = [other_table, same_table]
+
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return [other_table, same_table]
+
+    expanded = expand_cross_references(
+        "What are the 2030 results?",
+        [mention],
+        FakeBM25(),  # type: ignore[arg-type]
+    )
+
+    assert [h.chunk_id for h in expanded[:1]] == ["mention"]
+    assert [h.chunk_id for h in expanded[1:]] == ["same_table"]
+    assert all(h.doc_id != "doc_b" for h in expanded)
+
+
+def test_cross_reference_expansion_never_uses_other_document_definition() -> None:
+    mention = _scored("mention", "doc_a", 1, 1, "rerank")
+    mention = mention.model_copy(
+        update={"text": "Equation 7 is discussed below.", "prefixed_text": "Equation 7"}
+    )
+    other_equation = _scored("other_equation", "doc_b", 1, 1, "bm25")
+    other_equation = other_equation.model_copy(
+        update={"chunk_type": "equation", "text": "Example = value (7)"}
+    )
+
+    class FakeBM25:
+        _chunks = [other_equation]
+
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return [other_equation]
+
+    expanded = expand_cross_references(
+        "What does it say?",
+        [mention],
+        FakeBM25(),  # type: ignore[arg-type]
+    )
+
+    assert [h.chunk_id for h in expanded] == ["mention"]
+
+
+def test_multipart_independent_subquestions_do_not_run_full_query() -> None:
     from rag.retrieval.multipart import retrieve_with_multipart
 
     seen_queries: list[str] = []
@@ -160,10 +219,61 @@ def test_multipart_keeps_full_query_and_retrieves_both_docs() -> None:
                 return [_scored("c_a", "doc_a", 2, 1, "hybrid")], 1.0
             return [_scored("c_b", "doc_b", 3, 1, "hybrid")], 1.0
 
+    # Independent sub-questions: only sub-queries are run (matches main).
     query = "How does Doc A handle attention and how does Doc B handle retrieval?"
     hits, _, sub_qs = retrieve_with_multipart(FakeRetriever(), query, top_k=5)  # type: ignore[arg-type]
     assert len(sub_qs) == 2
-    assert query in seen_queries
-    assert len(seen_queries) == 3
+    assert seen_queries == sub_qs
     doc_ids = {h.doc_id for h in hits}
     assert {"doc_a", "doc_b"}.issubset(doc_ids)
+
+
+def test_multipart_context_dependent_subquestion_runs_full_query() -> None:
+    from rag.retrieval.multipart import retrieve_with_multipart
+
+    seen_queries: list[str] = []
+
+    class FakeBM25:
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return []
+
+    class FakeRetriever:
+        bm25_store = FakeBM25()
+
+        def retrieve(
+            self, query: str, mode: str = "hybrid_rerank", top_k: int = 5
+        ) -> tuple[list[ScoredChunk], float]:
+            seen_queries.append(query)
+            return [_scored("c_a", "doc_a", 1, 1, "hybrid")], 1.0
+
+    # This follow-up uses both a definite relational reference and an anaphoric pronoun.
+    dep_query = "How does Doc A differ from Doc B and what is the difference between them?"
+    _, _, dep_sub_qs = retrieve_with_multipart(FakeRetriever(), dep_query, top_k=5)  # type: ignore[arg-type]
+    assert len(dep_sub_qs) == 2
+    assert dep_query in seen_queries
+    assert len(seen_queries) == 3
+    assert seen_queries[:2] == dep_sub_qs
+
+
+def test_multipart_context_dependent_subquestion_with_it_runs_full_query() -> None:
+    from rag.retrieval.multipart import retrieve_with_multipart
+
+    seen_queries: list[str] = []
+
+    class FakeBM25:
+        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
+            return []
+
+    class FakeRetriever:
+        bm25_store = FakeBM25()
+
+        def retrieve(
+            self, query: str, mode: str = "hybrid_rerank", top_k: int = 5
+        ) -> tuple[list[ScoredChunk], float]:
+            seen_queries.append(query)
+            return [_scored("c_a", "doc_a", 1, 1, "hybrid")], 1.0
+
+    dep_query = "How does Doc A handle attention and how does it compare with Doc B?"
+    _, _, dep_sub_qs = retrieve_with_multipart(FakeRetriever(), dep_query, top_k=5)  # type: ignore[arg-type]
+    assert dep_query in seen_queries
+    assert len(seen_queries) == 3

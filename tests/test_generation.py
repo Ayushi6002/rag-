@@ -657,3 +657,76 @@ def test_validator_calculation_and_answer_number_grounding() -> None:
     )
     res_yr = validator.validate(yr_ans, yr_chunks, query="What was adoption in 2024?")
     assert res_yr.is_valid is True
+
+def test_cap_exhausted_on_validation_failure_returns_validation_rejection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+    from types import SimpleNamespace
+
+    from google.genai import errors as genai_errors
+
+    import rag.llm.gemini_provider as gp
+    from rag.config import GenerationConfig, ValidationConfig
+    from rag.generation.generator import RAGGenerator
+    from rag.llm.gemini_provider import GeminiProvider
+
+    src = _chunk("cid-real", "seed_doc", 19, "Logistics managers projected 2030 DI is 0.77.")
+    bad = {
+        "answer": "Logistics managers DI is 0.77.",
+        "claims": [{"text": "Logistics managers DI is 0.77.", "chunk_ids": ["fake-id"]}],
+        "abstained": False,
+        "missing_info": [],
+        "confidence": 0.8,
+    }
+    error_body = {
+        "error": {
+            "code": 429,
+            "message": "temporary resource exhaustion",
+            "status": "RESOURCE_EXHAUSTED",
+        }
+    }
+    too_much_429 = genai_errors.APIError(429, error_body)
+    calls: list[int] = []
+
+    class FakeModels:
+        def generate_content(self, **kwargs: object) -> object:
+            calls.append(1)
+            if len(calls) <= 2:
+                raise too_much_429
+            return SimpleNamespace(
+                text=json.dumps(bad),
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=1,
+                    candidates_token_count=1,
+                    total_token_count=2,
+                ),
+            )
+
+    class FakeClient:
+        def __init__(self, **kwargs: object) -> None:
+            self.models = FakeModels()
+
+    monkeypatch.setattr(gp.genai, "Client", FakeClient)
+    monkeypatch.setattr(gp.time, "sleep", lambda _seconds: None)
+
+    provider = GeminiProvider(
+        api_key="fake-offline-key",
+        model_name="fake-model",
+        max_api_retries=2,
+    )
+    gen = RAGGenerator(
+        provider=provider,
+        generation_config=GenerationConfig(max_retries=1),
+        validation_config=ValidationConfig(),
+    )
+
+    res = gen.generate_answer("DI?", [src])
+
+    assert len(calls) == 3
+    assert res.attempts == 2
+    assert res.validation_rejected is True
+    assert res.validation.is_valid is False
+    assert res.provider_error is None
+    assert res.answer == "I don't know based on the documents."
+    assert res.raw_rejected_answer == "Logistics managers DI is 0.77."

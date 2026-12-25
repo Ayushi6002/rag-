@@ -169,6 +169,15 @@ class RAGGenerator:
             last_validation = validation
 
             total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
+
+            if call_counter is not None and call_counter.reached_cap:
+                logger.warning(
+                    "Stopping retries: attempt %d failed validation and call cap %d/%d reached",
+                    attempt,
+                    call_counter.calls,
+                    call_counter.cap,
+                )
+                break
             logger.info(
                 "generation_timing attempt=%d llm_ms=%.1f total_ms=%.1f valid=%s",
                 attempt,
