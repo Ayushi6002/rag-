@@ -100,7 +100,8 @@ def retrieve_with_multipart(
     for sq in queries_to_run:
         sq_hits, _ = retriever.retrieve(sq, mode=mode, top_k=top_k)
         per_sub_hits.append(sq_hits)
-    merged = merge_balanced_slots(per_sub_hits, top_k=top_k)
-    expanded = expand_cross_references(query, merged, retriever.bm25_store, top_k=top_k)
+        slots = max(top_k, 5 * len(queries_to_run))
+    merged = merge_balanced_slots(per_sub_hits, top_k=slots)
+    expanded = expand_cross_references(query, merged, retriever.bm25_store, top_k=slots)
     total_ms = (time.perf_counter() - t0) * 1000.0
     return expanded, total_ms, sub_queries

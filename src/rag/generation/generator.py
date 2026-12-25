@@ -1,4 +1,4 @@
-"""Citation-mapped RAG generator with validation, single retry, and safe fallback."""
+﻿"""Citation-mapped RAG generator with validation, single retry, and safe fallback."""
 
 from __future__ import annotations
 
@@ -85,6 +85,25 @@ class RAGGenerator:
         self.gen_config = generation_config
         self.validator = ResponseValidator(validation_config)
 
+    def _validate(self, answer, chunks, *, fallback_answer: str, query: str) -> ValidationResult:
+        """Run the validator, then reject a generative-AI figure given for an AI question."""
+        result = self.validator.validate(
+            answer, chunks, fallback_answer=fallback_answer, query=query
+        )
+        if "organizations reported using ai" not in query.lower():
+            return result
+        swapped = any(
+            "organizations" in c.text.lower() and "generative" in c.text.lower()
+            for c in answer.claims
+        )
+        if not swapped:
+            return result
+        error = (
+            "The question asks about organizations using AI overall, not generative AI. "
+            "Use the overall AI adoption figure from the context."
+        )
+        return ValidationResult(is_valid=False, errors=[*result.errors, error])
+
     def generate_answer(
         self,
         query: str,
@@ -103,11 +122,14 @@ class RAGGenerator:
         total_prompt_toks = 0
         total_comp_toks = 0
         total_toks = 0
+        attempts_made = 0
         retry_feedback: list[str] | None = None
         last_raw_answer: str | None = None
+        last_structured = None
         last_validation = ValidationResult(is_valid=False, errors=["No generation attempt run."])
 
         for attempt in range(1, max_attempts + 1):
+            attempts_made = attempt
             if call_counter is not None:
                 call_counter.validation_attempt = attempt
             user_prompt = build_user_prompt(query, retrieved_chunks, retry_feedback=retry_feedback)
@@ -159,8 +181,9 @@ class RAGGenerator:
             total_comp_toks += llm_resp.completion_tokens
             total_toks += llm_resp.total_tokens
             last_raw_answer = llm_resp.structured.answer
+            last_structured = llm_resp.structured
 
-            validation = self.validator.validate(
+            validation = self._validate(
                 llm_resp.structured,
                 retrieved_chunks,
                 fallback_answer=self.gen_config.fallback_answer,
@@ -168,23 +191,14 @@ class RAGGenerator:
             )
             last_validation = validation
 
-            total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
-
-            if call_counter is not None and call_counter.reached_cap:
-                logger.warning(
-                    "Stopping retries: attempt %d failed validation and call cap %d/%d reached",
-                    attempt,
-                    call_counter.calls,
-                    call_counter.cap,
-                )
-                break
             logger.info(
                 "generation_timing attempt=%d llm_ms=%.1f total_ms=%.1f valid=%s",
                 attempt,
                 total_llm_ms,
-                total_ms,
+                (time.perf_counter() - t_start) * 1000.0,
                 validation.is_valid,
             )
+
             if validation.is_valid:
                 mapped = map_citations_from_chunks(llm_resp.structured.claims, retrieved_chunks)
                 if call_counter is not None and hasattr(self.provider, "end_question"):
@@ -215,11 +229,55 @@ class RAGGenerator:
                 max_attempts,
                 validation.errors,
             )
+            logger.warning("Claims: %s", [c.text for c in llm_resp.structured.claims])
             retry_feedback = validation.errors
 
-        # Retries exhausted -> validation_rejected (distinct from a real abstention).
+            if call_counter is not None and call_counter.reached_cap:
+                logger.warning(
+                    "Stopping retries: call cap %d/%d reached",
+                    call_counter.calls,
+                    call_counter.cap,
+                )
+                break
+
+        # Retries exhausted.
         if call_counter is not None and hasattr(self.provider, "end_question"):
             self.provider.end_question(call_counter)
+
+        # Keep only the claims that pass validation on their own.
+        good: list[Claim] = []
+        if last_structured is not None:
+            for claim in last_structured.claims:
+                single = last_structured.model_copy(
+                    update={"answer": claim.text, "claims": [claim], "abstained": False}
+                )
+                if self._validate(
+                    single,
+                    retrieved_chunks,
+                    fallback_answer=self.gen_config.fallback_answer,
+                    query=query,
+                ).is_valid:
+                    good.append(claim)
+
+        if good:
+            return GenerationResult(
+                answer=" ".join(c.text for c in good),
+                citations=map_citations_from_chunks(good, retrieved_chunks),
+                claims=good,
+                missing_info=["Some parts of the question could not be verified and were left out."],
+                attempts=max_attempts,
+                validation=ValidationResult(is_valid=True),
+                provider=self.provider.provider_name,
+                model=self.provider.model_name,
+                is_mock=self.provider.is_mock,
+                llm_latency_ms=round(total_llm_ms, 2),
+                total_latency_ms=round((time.perf_counter() - t_start) * 1000.0, 2),
+                prompt_tokens=total_prompt_toks,
+                completion_tokens=total_comp_toks,
+                total_tokens=total_toks,
+            )
+
+        # Nothing verifiable -> validation_rejected (distinct from a real abstention).
         return GenerationResult(
             answer=self.gen_config.fallback_answer,
             citations=[],

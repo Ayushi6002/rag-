@@ -28,7 +28,11 @@ from rag.config import Settings, load_settings
 from rag.generation.generator import RAGGenerator
 from rag.llm.provider import build_llm_provider
 from rag.logging_utils import get_logger, setup_logging
-from rag.retrieval.multipart import retrieve_with_multipart
+from rag.retrieval.multipart import (
+    retrieve_with_multipart,
+    split_multipart_query,
+    subquery_requires_full_query,
+)
 from rag.retrieval.reranker import CrossEncoderReranker
 from rag.retrieval.retriever import HybridRetriever
 from rag.store.bm25_store import PersistentBM25Store
@@ -202,6 +206,50 @@ def _load_ui_html() -> str:
     return _UI_HTML_PATH.read_text(encoding="utf-8")
 
 
+def _answer_question(rt: AppRuntime, question: str, mode: Any, top_k: int) -> Any:
+    """Answer each independent sub-question separately, then combine the results."""
+    parts = split_multipart_query(question)
+    if any(subquery_requires_full_query(p) for p in parts[1:]):
+        parts = [question]  # A follow-up depends on earlier context, so keep it together.
+
+    results = []
+    for part in parts:
+        hits, _, _ = retrieve_with_multipart(rt.retriever, part, mode=mode, top_k=top_k)
+        result = rt.generator.generate_answer(part, hits)
+        if result.provider_error:
+            return result
+        results.append(result)
+
+    ok = [not (r.abstained or r.validation_rejected) for r in results]
+    if len(results) == 1 or not any(ok):
+        return results[0]
+
+    answers: list[str] = []
+    missing: list[str] = []
+    claims: list[Any] = []
+    citations: dict[str, Any] = {}
+    for part, result, good in zip(parts, results, ok, strict=True):
+        if not good:
+            answers.append(f"I don't know based on the documents: {part}")
+            missing.append(part)
+            continue
+        answers.append(result.answer)
+        missing.extend(result.missing_info)
+        claims.extend(result.claims)
+        citations.update({c.chunk_id: c for c in result.citations})
+
+    good_results = [r for r, good in zip(results, ok, strict=True) if good]
+    return good_results[0].model_copy(
+        update={
+            "answer": " ".join(answers),
+            "claims": claims,
+            "citations": list(citations.values()),
+            "missing_info": missing,
+            "confidence": min(r.confidence for r in good_results),
+        }
+    )
+
+
 def create_app(
     *,
     runtime: AppRuntime | None = None,
@@ -289,13 +337,7 @@ def create_app(
         rt: AppRuntime = Depends(get_runtime),  # noqa: B008
     ) -> QueryResponse | JSONResponse:
         t0 = time.perf_counter()
-        hits, _ret_ms, _sub_qs = retrieve_with_multipart(
-            rt.retriever,
-            payload.question,
-            mode=payload.mode,
-            top_k=payload.top_k,
-        )
-        gen = rt.generator.generate_answer(payload.question, hits)
+        gen = _answer_question(rt, payload.question, payload.mode, payload.top_k)
         total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         if gen.provider_error:
