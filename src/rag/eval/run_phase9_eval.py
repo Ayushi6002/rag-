@@ -33,6 +33,8 @@ from rag.retrieval.retriever import HybridRetriever
 from rag.store.bm25_store import PersistentBM25Store
 from rag.store.embedder import BGEEmbedder
 from rag.store.qdrant_store import LocalQdrantStore
+from types import SimpleNamespace
+from rag.api.app import _answer_question
 
 _NUM_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 _WORD_RE = re.compile(r"[a-z0-9]+")
@@ -261,10 +263,9 @@ def run_phase9_eval(
             if calls_made > 0 and delay_s > 0:
                 time.sleep(delay_s)
 
-            hits, ret_ms, _sub_qs = retrieve_with_multipart(
-                retriever, q["query"], mode="hybrid_rerank", top_k=5
-            )
-            gen = generator.generate_answer(q["query"], hits)
+            runtime = SimpleNamespace(retriever=retriever, generator=generator)
+            gen = _answer_question(runtime, q["query"], "hybrid_rerank", 5)
+            ret_ms = 0.0  # not measured on this path
             calls_made += 1
 
             scores = None if gen.provider_error else _score_single(q, gen)
