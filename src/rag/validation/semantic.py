@@ -10,7 +10,7 @@ NEGATION_RE = re.compile(
     re.IGNORECASE,
 )
 WORD_RE = re.compile(r"[a-z0-9]+")
-NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])(-?\d+(?:,\d{3})*(?:\.\d+)?%?)")
+NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])(?<![A-Za-z]-)(-?\d+(?:,\d{3})*(?:\.\d+)?%?)")
 REF_NUMBER_RE = re.compile(
     r"\b(?:table|figure|fig\.?|equation|eq\.?|section|page|p\.)\s*\d+(?:\.\d+)*",
     re.IGNORECASE,

@@ -14,7 +14,7 @@ from rag.llm.schemas import GeneratedAnswerSchema
 from rag.store.qdrant_store import ScoredChunk
 from rag.validation.semantic import check_semantic_support
 
-NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])(-?\d+(?:,\d{3})*(?:\.\d+)?%?)")
+NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])(?<![A-Za-z]-)(-?\d+(?:,\d{3})*(?:\.\d+)?%?)")
 WORD_RE = re.compile(r"[a-z0-9]+")
 STOPWORDS = {
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
