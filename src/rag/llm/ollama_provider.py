@@ -25,7 +25,10 @@ Reply with ONE JSON object only. No markdown and no extra text. Use exactly this
  "missing_info": [],
  "confidence": 0.5}
 Copy chunk_ids exactly from the context. For a calculated value set is_calculation to true
-and put the formula in calculation_note, for example "(0.2 + 0.4) / 2 = 0.3".
+and put the formula in calculation_note, for example
+ "(0.2 + 0.4) / 2 = 0.3".
+Converting a decimal to a percentage is a calculation: set is_calculation to true
+and use calculation_note like "0.25 * 100 = 25".
 """.strip()
 
 

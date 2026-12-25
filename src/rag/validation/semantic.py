@@ -196,8 +196,14 @@ def check_semantic_support(
     # 2b. Prose sentence-level check (reject only when another sentence with a competing
     # number clearly owns the claim's entities; do NOT reject when the number's own
     # sentence supports the claim).
+    context_units = [
+    f"{prose_sentences[i - 1]} {s}"
+    if i and re.match(r"(?:This|That|These|Those|It)\b", s)
+    else s
+    for i, s in enumerate(prose_sentences)
+    ]
     prose_scores = sorted(
-        ((len(claim_toks & _tokens(s)) / len(claim_toks), s) for s in prose_sentences),
+        ((len(claim_toks & _tokens(s)) / len(claim_toks), s) for s in context_units),
         key=lambda item: item[0],
         reverse=True,
     )

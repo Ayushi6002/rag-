@@ -30,8 +30,10 @@ SECURITY & GROUNDING RULES (HIGHEST PRIORITY):
    inconsistency rather than inventing values.
 8. Write mathematical formulas in plain text (e.g., sqrt(d_k), sum_i x_i) rather than LaTeX
    backslash commands.
-9. Return ONLY valid JSON matching the required schema."""
-
+9. Answer the exact metric asked. Do not substitute a related one (for example, generative AI
+   use for AI use). If only the related metric is in the context, treat the requested one as
+   missing and list it in `missing_info`.
+10. Return ONLY valid JSON matching the required schema."""
 
 def build_user_prompt(
     query: str,
