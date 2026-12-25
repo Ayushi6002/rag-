@@ -117,7 +117,14 @@ class OllamaProvider:
         call_counter: OllamaCallCounter | None = None,
     ) -> LLMResponse:
         counter = call_counter or OllamaCallCounter()
-        prompt = f"{system_prompt}\n\n{_JSON_INSTRUCTIONS}\n\n{user_prompt}\n\nJSON:"
+        # Llama 3.1 chat format: the endpoint is raw text completion.
+        prompt = (
+            "<|start_header_id|>system<|end_header_id|>\n\n"
+            f"{system_prompt}\n\n{_JSON_INSTRUCTIONS}<|eot_id|>"
+            "<|start_header_id|>user<|end_header_id|>\n\n"
+            f"{user_prompt}<|eot_id|>"
+            "<|start_header_id|>assistant<|end_header_id|>\n\n"
+        )
         error = "call limit reached"
 
         while not counter.reached_cap:
