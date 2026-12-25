@@ -15,7 +15,13 @@ class LLMProvider(Protocol):
     model_name: str
     is_mock: bool
 
-    def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+    def generate(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        *,
+        call_counter: object | None = None,
+    ) -> LLMResponse:
         """Generate a structured, schema-validated answer."""
         ...
 

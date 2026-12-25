@@ -30,7 +30,13 @@ class MockLLMProvider:
         self.last_system_prompt = ""
         self.last_user_prompt = ""
 
-    def generate(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+    def generate(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        *,
+        call_counter: object | None = None,
+    ) -> LLMResponse:
         t0 = time.perf_counter()
         self.call_count += 1
         self.last_system_prompt = system_prompt

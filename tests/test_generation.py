@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import json
+from typing import Any
+
+import pytest
+
 from rag.config import GenerationConfig, ValidationConfig
 from rag.generation.generator import RAGGenerator
 from rag.generation.prompts import build_system_prompt, build_user_prompt
@@ -83,6 +88,76 @@ def test_bad_citation_retries_once_then_succeeds() -> None:
     assert res.attempts == 2
     assert res.used_fallback is False
     assert res.citations[0].chunk_id == "cid-real"
+
+
+def test_gemini_validation_failure_then_success_uses_two_calls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    import rag.llm.gemini_provider as gp
+
+    src = _chunk("cid-real", "seed_doc", 19, "Logistics managers projected 2030 DI is 0.77.")
+    bad = {
+        "answer": "Logistics managers DI is 0.77.",
+        "claims": [{"text": "Logistics managers DI is 0.77.", "chunk_ids": ["fake-id"]}],
+        "abstained": False,
+        "missing_info": [],
+        "confidence": 0.8,
+    }
+    good = {
+        "answer": "Logistics managers DI is 0.77.",
+        "claims": [{"text": "Logistics managers DI is 0.77.", "chunk_ids": ["cid-real"]}],
+        "abstained": False,
+        "missing_info": [],
+        "confidence": 0.9,
+    }
+    responses = iter([json.dumps(bad), json.dumps(good)])
+
+    class FakeModels:
+        def generate_content(self, **kwargs: object) -> object:
+            return SimpleNamespace(
+                text=next(responses),
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=1,
+                    candidates_token_count=1,
+                    total_token_count=2,
+                ),
+            )
+
+    class FakeClient:
+        def __init__(self, **kwargs: object) -> None:
+            self.models = FakeModels()
+
+    monkeypatch.setattr(gp.genai, "Client", FakeClient)
+    provider = gp.GeminiProvider(
+        api_key="fake-offline-key",
+        model_name="fake-model",
+        max_api_retries=0,
+    )
+    gen = RAGGenerator(
+        provider=provider,
+        generation_config=GenerationConfig(max_retries=1),
+        validation_config=ValidationConfig(),
+    )
+
+    counters: list[Any] = []
+    original_generate = provider.generate
+
+    def capture_generate(
+        system_prompt: str,
+        user_prompt: str,
+        *,
+        call_counter: object | None = None,
+    ) -> object:
+        counters.append(call_counter)
+        return original_generate(system_prompt, user_prompt, call_counter=call_counter)
+
+    provider.generate = capture_generate  # type: ignore[method-assign]
+    res = gen.generate_answer("DI?", [src])
+    assert res.validation.is_valid is True
+    assert counters
+    assert counters[0].calls == 2
 
 
 def test_hallucinated_number_returns_safe_fallback_after_retry() -> None:
@@ -236,7 +311,6 @@ def test_prose_number_binding_catches_swap_and_allows_wrapped_71_pct() -> None:
     assert swap_res.validation.is_valid is False
     assert swap_res.used_fallback is True
     assert any("bound to a different row/sentence" in e for e in swap_res.validation.errors)
-
 
     # 2. Earlier "71%" wrapped across PDF lines -> MUST PASS (no false positive).
     wrapped_71 = (

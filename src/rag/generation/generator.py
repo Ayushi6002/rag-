@@ -93,6 +93,11 @@ class RAGGenerator:
         t_start = time.perf_counter()
         system_prompt = build_system_prompt(self.gen_config.fallback_answer)
         max_attempts = 1 + self.gen_config.max_retries
+        call_counter = (
+            self.provider.create_call_counter(query)
+            if hasattr(self.provider, "create_call_counter")
+            else None
+        )
 
         total_llm_ms = 0.0
         total_prompt_toks = 0
@@ -103,11 +108,16 @@ class RAGGenerator:
         last_validation = ValidationResult(is_valid=False, errors=["No generation attempt run."])
 
         for attempt in range(1, max_attempts + 1):
-            user_prompt = build_user_prompt(
-                query, retrieved_chunks, retry_feedback=retry_feedback
-            )
+            if call_counter is not None:
+                call_counter.validation_attempt = attempt
+            user_prompt = build_user_prompt(query, retrieved_chunks, retry_feedback=retry_feedback)
             try:
-                llm_resp = self.provider.generate(system_prompt, user_prompt)
+                if call_counter is not None:
+                    llm_resp = self.provider.generate(
+                        system_prompt, user_prompt, call_counter=call_counter
+                    )
+                else:
+                    llm_resp = self.provider.generate(system_prompt, user_prompt)
             except Exception as exc:  # noqa: BLE001
                 err_detail = str(exc).strip() or type(exc).__name__
                 logger.error(
@@ -121,6 +131,8 @@ class RAGGenerator:
                     errors=[f"LLM provider error ({type(exc).__name__}): {err_detail[:300]}"],
                 )
                 # Report provider errors SEPARATELY from real abstention ("I don't know").
+                if call_counter is not None and hasattr(self.provider, "end_question"):
+                    self.provider.end_question(call_counter)
                 return GenerationResult(
                     answer=f"Provider error: {err_detail[:300]}",
                     citations=[],
@@ -166,6 +178,8 @@ class RAGGenerator:
             )
             if validation.is_valid:
                 mapped = map_citations_from_chunks(llm_resp.structured.claims, retrieved_chunks)
+                if call_counter is not None and hasattr(self.provider, "end_question"):
+                    self.provider.end_question(call_counter)
                 return GenerationResult(
                     answer=llm_resp.structured.answer,
                     citations=mapped,
@@ -195,6 +209,8 @@ class RAGGenerator:
             retry_feedback = validation.errors
 
         # Retries exhausted -> validation_rejected (distinct from a real abstention).
+        if call_counter is not None and hasattr(self.provider, "end_question"):
+            self.provider.end_question(call_counter)
         return GenerationResult(
             answer=self.gen_config.fallback_answer,
             citations=[],
