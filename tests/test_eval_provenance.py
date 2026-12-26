@@ -11,6 +11,7 @@ import numpy as np
 from rag.config import RetrievalConfig, Settings, load_settings
 from rag.eval.run_phase9_eval import (
     build_provenance,
+    code_sha256,
     config_version,
     provenance_fingerprint,
     run_phase9_eval,
@@ -253,6 +254,7 @@ def test_every_provenance_field_changes_the_fingerprint() -> None:
     variants = [
         {"commit": "different"},
         {"dirty": not base["dirty"]},
+        {"code_sha256": "different-code"},
         {"model": "other-model"},
         {"config_version": "other-config"},
         {"index_version": {**index_version, "chunks_sha256": "def"}},
@@ -261,3 +263,57 @@ def test_every_provenance_field_changes_the_fingerprint() -> None:
     for change in variants:
         changed = {**base, **change}
         assert provenance_fingerprint(changed) != provenance_fingerprint(base), change
+
+
+def test_code_sha256_changes_with_uncommitted_source_edits(tmp_path: Path) -> None:
+    src = tmp_path / "src" / "rag"
+    src.mkdir(parents=True)
+    module = src / "answer.py"
+    module.write_text("ANSWER = 1\n", encoding="utf-8")
+    first = code_sha256(tmp_path)
+    assert first is not None and len(first) == 64
+
+    # Same commit, different uncommitted edit -> different hash.
+    module.write_text("ANSWER = 2\n", encoding="utf-8")
+    second = code_sha256(tmp_path)
+    assert second != first
+
+    # Non-Python files do not affect the code hash.
+    (src / "notes.txt").write_text("ignored", encoding="utf-8")
+    assert code_sha256(tmp_path) == second
+    assert code_sha256(tmp_path / "missing") is None
+
+
+def test_uncommitted_code_change_invalidates_resume(tmp_path: Path, monkeypatch) -> None:
+    """Rows saved under a different uncommitted code state must not be reused."""
+    q_file, sha_file = _mini_files(tmp_path)
+    out_file = tmp_path / "out.json"
+    first = MockLLMProvider(responses=[_good(), _good()])
+    run_phase9_eval(
+        provider_override=first,
+        retriever_override=_retriever(),
+        questions_path_override=q_file,
+        sha_path_override=sha_file,
+        out_path_override=out_file,
+    )
+    saved = json.loads(out_file.read_text(encoding="utf-8"))
+    assert saved["provenance"]["code_sha256"]
+
+    # Simulate a different working tree on the same commit: change only the source
+    # hash that the next run computes.
+    import rag.eval.run_phase9_eval as eval_mod
+
+    monkeypatch.setattr(eval_mod, "code_sha256", lambda root=None: "edited-tree-hash")
+    second = MockLLMProvider(responses=[_good(), _good()])
+    res = run_phase9_eval(
+        provider_override=second,
+        retriever_override=_retriever(),
+        questions_path_override=q_file,
+        sha_path_override=sha_file,
+        out_path_override=out_file,
+        resume=True,
+    )
+    assert res["reused_rows"] == 0
+    assert res["stale_rows_recomputed"] == 2
+    assert second.call_count == 2
+    assert res["provenance"]["code_sha256"] == "edited-tree-hash"

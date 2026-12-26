@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from rag.api.app import AppRuntime, _answer_question
-from rag.config import Settings, load_settings
+from rag.config import PROJECT_ROOT, Settings, load_settings
 from rag.eval.run_phase9_retrieval import verify_frozen_sha256
 from rag.generation.generator import GenerationResult, RAGGenerator
 from rag.llm.mock_provider import MockLLMProvider
@@ -82,6 +82,27 @@ def _git_provenance() -> dict[str, Any]:
     return {"commit": commit or None, "dirty": bool(status.strip())}
 
 
+def code_sha256(root: Path | None = None) -> str | None:
+    """Hash the working-tree source so uncommitted edits invalidate resume.
+
+    The commit hash and dirty flag cannot tell two different uncommitted edits
+    apart on the same commit, so the content of every source file is hashed.
+    """
+    base = root or PROJECT_ROOT
+    src_dir = base / "src" / "rag"
+    if not src_dir.exists():
+        return None
+    digest = hashlib.sha256()
+    for path in sorted(src_dir.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        digest.update(path.relative_to(base).as_posix().encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
 def config_version(settings: Settings) -> str:
     """Hash of the answer-affecting config only (never includes secrets)."""
     data = settings.model_dump(mode="json")
@@ -98,7 +119,11 @@ def config_version(settings: Settings) -> str:
 
 
 def build_provenance(
-    *, settings: Settings, provider: LLMProvider, index_version: dict[str, Any]
+    *,
+    settings: Settings,
+    provider: LLMProvider,
+    index_version: dict[str, Any],
+    code_hash: str | None = None,
 ) -> dict[str, Any]:
     """Describe everything whose change makes saved rows non-reusable."""
     git = _git_provenance()
@@ -106,6 +131,7 @@ def build_provenance(
         "schema_version": EVAL_RUN_SCHEMA_VERSION,
         "commit": git["commit"],
         "dirty": git["dirty"],
+        "code_sha256": code_sha256() if code_hash is None else code_hash,
         "provider": provider.provider_name,
         "model": provider.model_name,
         "is_mock": provider.is_mock,
