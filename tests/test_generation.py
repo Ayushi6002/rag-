@@ -371,6 +371,88 @@ def test_rate_limit_helpers_and_resumable_skip_logic() -> None:
     )
 
 
+def test_no_question_specific_metric_swap_rule() -> None:
+    """Known limitation: metric swap is NOT refused by a question-phrase rule.
+
+    The generator must not special-case a question wording. The system prompt gives a
+    generic instruction ("answer the exact metric asked") and the validator's generic
+    sentence-level number binding catches the common swap case below. When a swap or
+    ambiguity is not caught lexically, the system may still return the wrong metric;
+    that is a known limitation of the prompt-level instruction, not correct behaviour,
+    and this test does not assert the swapped answer is acceptable.
+
+    Fixture text is the AI Index 2025 report, p.18 (PDF): 78% = organizations using AI
+    overall (2024); 71% = respondents using generative AI in at least one business function.
+    """
+    src = _chunk(
+        "cid-org",
+        "stanford_ai_index_2025",
+        18,
+        "In 2024, the proportion of survey respondents reporting AI use by their "
+        "organizations jumped to 78% from 55% in 2023. Similarly, the number of "
+        "respondents who reported using generative AI in at least one business "
+        "function more than doubled from 33% in 2023 to 71% last year.",
+    )
+    overall_ai = GeneratedAnswerSchema(
+        answer=(
+            "In 2024, 78% of survey respondents reported that their organizations "
+            "use AI, up from 55% in 2023."
+        ),
+        claims=[
+            Claim(
+                text=(
+                    "In 2024, 78% of survey respondents reported that their organizations "
+                    "use AI, up from 55% in 2023."
+                ),
+                chunk_ids=["cid-org"],
+            )
+        ],
+        confidence=0.9,
+    )
+    gen = RAGGenerator(
+        provider=MockLLMProvider(responses=[overall_ai]),
+        generation_config=GenerationConfig(),
+        validation_config=ValidationConfig(),
+    )
+    ok = gen.generate_answer(
+        "What percentage of organizations reported using AI in 2024?", [src]
+    )
+    assert ok.validation.is_valid is True
+    assert ok.validation_rejected is False
+
+    swapped = GeneratedAnswerSchema(
+        answer=(
+            "In 2024, 78% of respondents reported using generative AI in at least "
+            "one business function."
+        ),
+        claims=[
+            Claim(
+                text=(
+                    "In 2024, 78% of respondents reported using generative AI in at "
+                    "least one business function."
+                ),
+                chunk_ids=["cid-org"],
+            )
+        ],
+        confidence=0.9,
+    )
+    gen_swap = RAGGenerator(
+        provider=MockLLMProvider(responses=[swapped, swapped]),
+        generation_config=GenerationConfig(max_retries=1),
+        validation_config=ValidationConfig(),
+    )
+    res = gen_swap.generate_answer(
+        "What percentage of organizations reported using AI in 2024?", [src]
+    )
+    # Caught by the generic sentence-level number-binding check, not by a phrase rule.
+    assert res.validation.is_valid is False
+    assert res.validation_rejected is True
+    assert any("bound to a different row/sentence" in err for err in res.validation.errors)
+    assert not any("overall AI adoption" in err for err in res.validation.errors)
+    # Only the generic prompt instruction guards metric choice.
+    assert "Do not substitute a related one" in build_system_prompt()
+
+
 def test_regressions_cases_1_2_8_and_validation_rejected() -> None:
     # Case 1 regression: "78%" in its own prose sentence must PASS even when another
     # sentence in the same chunk shares generic words ("percentage", "regions", "AI").

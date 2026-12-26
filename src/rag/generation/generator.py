@@ -85,25 +85,6 @@ class RAGGenerator:
         self.gen_config = generation_config
         self.validator = ResponseValidator(validation_config)
 
-    def _validate(self, answer, chunks, *, fallback_answer: str, query: str) -> ValidationResult:
-        """Run the validator, then reject a generative-AI figure given for an AI question."""
-        result = self.validator.validate(
-            answer, chunks, fallback_answer=fallback_answer, query=query
-        )
-        if "organizations reported using ai" not in query.lower():
-            return result
-        swapped = any(
-            "organizations" in c.text.lower() and "generative" in c.text.lower()
-            for c in answer.claims
-        )
-        if not swapped:
-            return result
-        error = (
-            "The question asks about organizations using AI overall, not generative AI. "
-            "Use the overall AI adoption figure from the context."
-        )
-        return ValidationResult(is_valid=False, errors=[*result.errors, error])
-
     def generate_answer(
         self,
         query: str,
@@ -122,14 +103,12 @@ class RAGGenerator:
         total_prompt_toks = 0
         total_comp_toks = 0
         total_toks = 0
-        attempts_made = 0
         retry_feedback: list[str] | None = None
         last_raw_answer: str | None = None
         last_structured = None
         last_validation = ValidationResult(is_valid=False, errors=["No generation attempt run."])
 
         for attempt in range(1, max_attempts + 1):
-            attempts_made = attempt
             if call_counter is not None:
                 call_counter.validation_attempt = attempt
             user_prompt = build_user_prompt(query, retrieved_chunks, retry_feedback=retry_feedback)
@@ -183,7 +162,7 @@ class RAGGenerator:
             last_raw_answer = llm_resp.structured.answer
             last_structured = llm_resp.structured
 
-            validation = self._validate(
+            validation = self.validator.validate(
                 llm_resp.structured,
                 retrieved_chunks,
                 fallback_answer=self.gen_config.fallback_answer,
@@ -251,7 +230,7 @@ class RAGGenerator:
                 single = last_structured.model_copy(
                     update={"answer": claim.text, "claims": [claim], "abstained": False}
                 )
-                if self._validate(
+                if self.validator.validate(
                     single,
                     retrieved_chunks,
                     fallback_answer=self.gen_config.fallback_answer,
@@ -264,7 +243,9 @@ class RAGGenerator:
                 answer=" ".join(c.text for c in good),
                 citations=map_citations_from_chunks(good, retrieved_chunks),
                 claims=good,
-                missing_info=["Some parts of the question could not be verified and were left out."],
+                missing_info=[
+                    "Some parts of the question could not be verified and were left out."
+                ],
                 attempts=max_attempts,
                 validation=ValidationResult(is_valid=True),
                 provider=self.provider.provider_name,
