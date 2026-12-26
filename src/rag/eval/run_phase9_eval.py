@@ -7,8 +7,12 @@ Metrics computed (strictly excluding provider_error entries from all scores):
 - citation_accuracy: fraction of cited (doc_id, page) pairs matching expected_sources
 - abstention_accuracy: fraction of questions with correct abstain / non-abstain decision
 
-Records provider, model, questions SHA-256, and index_version (chunks SHA-256, counts,
-embedding & reranker models). Supports --mock, --cases, and --no-resume.
+Records provider, model, questions SHA-256, index_version (chunks SHA-256, counts,
+embedding & reranker models) and run provenance (commit, dirty flag, config version,
+index version, scorer version). Validation errors are persisted per row. A resumed run
+only reuses a row when its provenance fingerprint matches the current run; rows saved
+by a different commit, config, model, index or scorer are recomputed. Supports
+--mock, --cases, and --no-resume.
 """
 
 from __future__ import annotations
@@ -18,23 +22,29 @@ import hashlib
 import json
 import re
 import statistics
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
 
-from rag.config import load_settings
+from rag.api.app import AppRuntime, _answer_question
+from rag.config import Settings, load_settings
 from rag.eval.run_phase9_retrieval import verify_frozen_sha256
 from rag.generation.generator import GenerationResult, RAGGenerator
 from rag.llm.mock_provider import MockLLMProvider
 from rag.llm.provider import LLMProvider, build_llm_provider
-from rag.retrieval.multipart import retrieve_with_multipart
 from rag.retrieval.reranker import CrossEncoderReranker
 from rag.retrieval.retriever import HybridRetriever
 from rag.store.bm25_store import PersistentBM25Store
 from rag.store.embedder import BGEEmbedder
 from rag.store.qdrant_store import LocalQdrantStore
-from types import SimpleNamespace
-from rag.api.app import _answer_question
+
+EVAL_RUN_SCHEMA_VERSION = 2
+SCORER_VERSION = "phase9-v1"
+
+# Config sections that do not change answers and so do not invalidate resume.
+_PROVENANCE_EXCLUDED_CONFIG = frozenset({"env", "paths", "logging"})
+_PROVENANCE_EXCLUDED_LLM = frozenset({"request_delay_seconds"})
 
 _NUM_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 _WORD_RE = re.compile(r"[a-z0-9]+")
@@ -50,6 +60,69 @@ def _save_atomic(path: Path, payload: dict[str, Any]) -> None:
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
+
+
+def _git_provenance() -> dict[str, Any]:
+    """Return the current commit and whether tracked files differ from it."""
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": None, "dirty": None}
+    return {"commit": commit or None, "dirty": bool(status.strip())}
+
+
+def config_version(settings: Settings) -> str:
+    """Hash of the answer-affecting config only (never includes secrets)."""
+    data = settings.model_dump(mode="json")
+    relevant: dict[str, Any] = {
+        key: value for key, value in data.items() if key not in _PROVENANCE_EXCLUDED_CONFIG
+    }
+    relevant["llm"] = {
+        key: value
+        for key, value in relevant["llm"].items()
+        if key not in _PROVENANCE_EXCLUDED_LLM
+    }
+    canonical = json.dumps(relevant, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+def build_provenance(
+    *, settings: Settings, provider: LLMProvider, index_version: dict[str, Any]
+) -> dict[str, Any]:
+    """Describe everything whose change makes saved rows non-reusable."""
+    git = _git_provenance()
+    return {
+        "schema_version": EVAL_RUN_SCHEMA_VERSION,
+        "commit": git["commit"],
+        "dirty": git["dirty"],
+        "provider": provider.provider_name,
+        "model": provider.model_name,
+        "is_mock": provider.is_mock,
+        "config_version": config_version(settings),
+        "index_version": index_version,
+        "scorer_version": SCORER_VERSION,
+    }
+
+
+def provenance_fingerprint(provenance: dict[str, Any]) -> str:
+    """Stable hash of a provenance block, stored on every row for resume checks."""
+    canonical = json.dumps(provenance, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _row_reusable(row: dict[str, Any], fingerprint: str) -> bool:
+    return not row.get("provider_error") and row.get("provenance_fingerprint") == fingerprint
 
 
 def _score_single(question: dict[str, Any], gen: GenerationResult) -> dict[str, Any]:
@@ -193,21 +266,47 @@ def run_phase9_eval(
     chunks_sha = (
         hashlib.sha256(chunks_path.read_bytes()).hexdigest() if chunks_path.exists() else ""
     )
+    bm25_count = 0
+    if retriever_override is not None:
+        bm25_count = getattr(getattr(retriever_override, "bm25_store", None), "count", lambda: 0)()
+    else:
+        bm25_probe = PersistentBM25Store(settings.paths.bm25_index_path)
+        bm25_probe.load()
+        bm25_count = bm25_probe.count()
+
+    index_version = {
+        "chunks_sha256": chunks_sha,
+        "chunks_count": bm25_count,
+        "embedding_model": settings.models.embedding_model,
+        "reranker_model": settings.models.reranker_model,
+    }
+    provenance = build_provenance(
+        settings=settings, provider=provider, index_version=index_version
+    )
+    provenance_fp = provenance_fingerprint(provenance)
 
     existing_by_id: dict[str, dict[str, Any]] = {}
     if resume and out_path.exists():
         old = json.loads(out_path.read_text(encoding="utf-8"))
         existing_by_id = {str(r["id"]): r for r in old.get("results", []) if "id" in r}
 
+    reused_rows = 0
+    stale_rows = 0
+    for qid, old_row in list(existing_by_id.items()):
+        if _row_reusable(old_row, provenance_fp):
+            continue
+        existing_by_id.pop(qid)
+        if old_row.get("provider_error"):
+            continue  # failed rows are always retried and reported as skipped_count
+        stale_rows += 1
+
     forced_set = set(only_cases) if only_cases else None
     ordered: dict[str, dict[str, Any]] = dict(existing_by_id)
 
     owns_qdrant = False
     qdrant: LocalQdrantStore | None = None
-    bm25_count = 0
     if retriever_override is not None:
         retriever = retriever_override
-        bm25_count = getattr(getattr(retriever, "bm25_store", None), "count", lambda: 0)()
     else:
         bm25 = PersistentBM25Store(settings.paths.bm25_index_path)
         bm25.load()
@@ -234,12 +333,6 @@ def run_phase9_eval(
         validation_config=settings.validation,
     )
 
-    index_version = {
-        "chunks_sha256": chunks_sha,
-        "chunks_count": bm25_count,
-        "embedding_model": settings.models.embedding_model,
-        "reranker_model": settings.models.reranker_model,
-    }
     stopped_daily_quota = False
     skipped_count = 0
     delay_s = 0.0 if provider.is_mock else settings.llm.request_delay_seconds
@@ -250,20 +343,30 @@ def run_phase9_eval(
             qid = str(q["id"])
             if forced_set is not None and qid not in forced_set:
                 continue
-            prev = ordered.get(qid)
+            prev: dict[str, Any] | None = ordered.get(qid)
             if (
                 resume
                 and prev is not None
-                and not prev.get("provider_error")
+                and _row_reusable(prev, provenance_fp)
                 and (forced_set is None or qid not in forced_set)
             ):
                 skipped_count += 1
+                reused_rows += 1
                 continue
 
             if calls_made > 0 and delay_s > 0:
                 time.sleep(delay_s)
 
-            runtime = SimpleNamespace(retriever=retriever, generator=generator)
+            runtime = AppRuntime(
+                settings=settings,
+                embedder=None,
+                reranker=None,
+                qdrant_store=None,  # type: ignore[arg-type]
+                bm25_store=None,  # type: ignore[arg-type]
+                retriever=retriever,
+                generator=generator,
+                models_loaded=False,
+            )
             gen = _answer_question(runtime, q["query"], "hybrid_rerank", 5)
             ret_ms = 0.0  # not measured on this path
             calls_made += 1
@@ -283,6 +386,9 @@ def run_phase9_eval(
                 "raw_rejected_answer": gen.raw_rejected_answer,
                 "provider_error": gen.provider_error,
                 "validation_valid": gen.validation.is_valid,
+                "validation": gen.validation.model_dump(),
+                "attempts": gen.attempts,
+                "provenance_fingerprint": provenance_fp,
                 "answer": gen.answer,
                 "citations": [c.model_dump() for c in gen.citations],
                 "scores": scores,
@@ -296,6 +402,10 @@ def run_phase9_eval(
                 "model": provider.model_name,
                 "is_mock": provider.is_mock,
                 "index_version": index_version,
+                "provenance": provenance,
+                "provenance_fingerprint": provenance_fp,
+                "stale_rows_recomputed": stale_rows,
+                "reused_rows": reused_rows,
                 "stopped_daily_quota": stopped_daily_quota,
                 "skipped_count": skipped_count,
                 "summary": aggregate_scores(result_list, len(questions)),
@@ -317,6 +427,10 @@ def run_phase9_eval(
             "model": provider.model_name,
             "is_mock": provider.is_mock,
             "index_version": index_version,
+            "provenance": provenance,
+            "provenance_fingerprint": provenance_fp,
+            "stale_rows_recomputed": stale_rows,
+            "reused_rows": reused_rows,
             "stopped_daily_quota": stopped_daily_quota,
             "skipped_count": skipped_count,
             "summary": aggregate_scores(result_list, len(questions)),
