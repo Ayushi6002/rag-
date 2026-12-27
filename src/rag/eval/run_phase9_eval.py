@@ -48,6 +48,7 @@ _PROVENANCE_EXCLUDED_LLM = frozenset({"request_delay_seconds"})
 
 _NUM_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 _WORD_RE = re.compile(r"[a-z0-9]+")
+_PAGE_CITE_RE = re.compile(r"\bpp?\.\s*\d+(?:\s*[-–]\s*\d+)?", re.IGNORECASE)
 _CLARIFY_RE = re.compile(
     r"\b(?:clarif|specify|ambiguous|"
     r"which\s+(?:metric|score|model|study|source|occupation|task|one)|"
@@ -209,7 +210,8 @@ def _score_single(question: dict[str, Any], gen: GenerationResult) -> dict[str, 
     elif gen.abstained or gen.validation_rejected:
         correctness = 0.0
     else:
-        exp_nums = {n.replace(",", "").rstrip("%") for n in _NUM_RE.findall(expected_answer)}
+        cleaned_exp = _PAGE_CITE_RE.sub("", expected_answer)
+        exp_nums = {n.replace(",", "").rstrip("%") for n in _NUM_RE.findall(cleaned_exp)}
         ans_nums = {n.replace(",", "").rstrip("%") for n in _NUM_RE.findall(gen.answer)}
         if exp_nums:
             correctness = round(len(exp_nums & ans_nums) / len(exp_nums), 4)
