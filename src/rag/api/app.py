@@ -337,7 +337,22 @@ def create_app(
         rt: AppRuntime = Depends(get_runtime),  # noqa: B008
     ) -> QueryResponse | JSONResponse:
         t0 = time.perf_counter()
-        gen = _answer_question(rt, payload.question, payload.mode, payload.top_k)
+        try:
+            gen = _answer_question(rt, payload.question, payload.mode, payload.top_k)
+        except Exception:
+            logger.exception("Unhandled error in /query")
+            total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            err_body = QueryResponse(
+                status="provider_error",
+                answer="Internal retrieval or generation error.",
+                citations=[],
+                confidence=0.0,
+                latency_ms=total_ms,
+                mode=payload.mode,
+                missing_info=[],
+                error_code="internal_error",
+            )
+            return JSONResponse(status_code=500, content=err_body.model_dump())
         total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         if gen.provider_error:

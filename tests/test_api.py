@@ -175,6 +175,23 @@ def test_query_input_validation_limits_length_and_schema() -> None:
         )
 
 
+def test_query_returns_safe_json_on_unexpected_exception() -> None:
+    rt = _make_runtime(MockLLMProvider())
+
+    def _boom(*_args: object, **_kwargs: object) -> object:
+        raise RuntimeError("secret-internal-trace")
+
+    rt.retriever.retrieve = _boom  # type: ignore[method-assign]
+    app = create_app(runtime=rt)
+    with TestClient(app) as client:
+        resp = client.post("/query", json={"question": "What happened in 2024?"})
+    assert resp.status_code == 500
+    body = resp.json()
+    assert body["status"] == "provider_error"
+    assert body["error_code"] == "internal_error"
+    assert "secret-internal-trace" not in resp.text
+
+
 def test_query_returns_distinct_answered_abstained_and_validation_rejected() -> None:
     # 1. Answered
     good_provider = MockLLMProvider(
