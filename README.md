@@ -42,7 +42,11 @@ flowchart LR
    ```env
    LLM_PROVIDER=gemini
    GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_MODEL=gemini-3.6-flash
+   GEMINI_MODEL=gemini-3.8-flash
+   # Or for remote Ollama HTTPS wrapper:
+   # LLM_PROVIDER=ollama
+   # OLLAMA_URL=https://your-ollama-host.example.com/generate
+   # OLLAMA_API_KEY=your_ollama_api_key_here
    INGEST_API_TOKEN=change_me_ingest_token
    ```
    Precedence: **server process environment > `.env` > `config.yaml` > defaults**.
