@@ -12,6 +12,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+import truststore
+
 from rag.llm.gemini_provider import safe_json_loads
 from rag.llm.schemas import GeneratedAnswerSchema, LLMResponse
 from rag.logging_utils import get_logger
@@ -106,6 +108,7 @@ class OllamaProvider:
         self.temperature = temperature
         self.max_output_tokens = max_output_tokens
         self.timeout_seconds = timeout_seconds
+        self._ssl_context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
     def create_call_counter(self, question: str) -> OllamaCallCounter:
         return OllamaCallCounter()
@@ -123,7 +126,9 @@ class OllamaProvider:
             headers={"Content-Type": "application/json", "apikey": self._api_key},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+        with urllib.request.urlopen(
+            request, timeout=self.timeout_seconds, context=self._ssl_context
+        ) as response:
             return json.loads(response.read().decode("utf-8"))
 
     def generate(

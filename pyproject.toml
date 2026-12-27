@@ -20,6 +20,7 @@ dependencies = [
     "google-genai>=1.0.0",
     "httpx>=0.27.2",
     "numpy>=2.1.0",
+    "truststore>=0.10.5",
 ]
 
 [project.optional-dependencies]

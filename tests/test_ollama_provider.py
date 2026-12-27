@@ -60,3 +60,38 @@ def test_build_ollama_provider_uses_config_timeout(monkeypatch: pytest.MonkeyPat
     provider = build_llm_provider(settings)
     assert isinstance(provider, OllamaProvider)
     assert provider.timeout_seconds == settings.llm.timeout_seconds
+
+
+def test_ollama_provider_uses_truststore_ssl_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    import ssl
+
+    import truststore
+
+    provider = OllamaProvider(
+        api_key="dummy-key",
+        url="https://example.com/api",
+    )
+    assert isinstance(provider._ssl_context, truststore.SSLContext)
+    assert provider._ssl_context.check_hostname is True
+    assert provider._ssl_context.verify_mode == ssl.CERT_REQUIRED
+
+    captured: dict[str, object] = {}
+
+    class _FakeResp:
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b'{"response": "ok"}'
+
+    def _fake_urlopen(req: object, timeout: int = 0, context: object = None) -> _FakeResp:
+        captured["context"] = context
+        return _FakeResp()
+
+    monkeypatch.setattr("urllib.request.urlopen", _fake_urlopen)
+    out = provider._post("hello")
+    assert out == {"response": "ok"}
+    assert captured["context"] is provider._ssl_context
