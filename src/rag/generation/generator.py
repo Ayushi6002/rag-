@@ -1,4 +1,4 @@
-﻿"""Citation-mapped RAG generator with validation, single retry, and safe fallback."""
+"""Citation-mapped RAG generator with validation, single retry, and safe fallback."""
 
 from __future__ import annotations
 
@@ -179,14 +179,41 @@ class RAGGenerator:
             )
 
             if validation.is_valid:
-                mapped = map_citations_from_chunks(llm_resp.structured.claims, retrieved_chunks)
                 if call_counter is not None and hasattr(self.provider, "end_question"):
                     self.provider.end_question(call_counter)
+                is_abstained = (
+                    llm_resp.structured.abstained
+                    or llm_resp.structured.answer.strip() == self.gen_config.fallback_answer
+                )
+                if is_abstained:
+                    return GenerationResult(
+                        answer=self.gen_config.fallback_answer,
+                        citations=[],
+                        claims=[],
+                        abstained=True,
+                        missing_info=llm_resp.structured.missing_info,
+                        confidence=llm_resp.structured.confidence,
+                        validation=validation,
+                        used_fallback=False,
+                        attempts=attempt,
+                        provider=llm_resp.provider,
+                        model=llm_resp.model,
+                        is_mock=llm_resp.is_mock,
+                        llm_latency_ms=round(total_llm_ms, 2),
+                        total_latency_ms=round((time.perf_counter() - t_start) * 1000.0, 2),
+                        prompt_tokens=total_prompt_toks,
+                        completion_tokens=total_comp_toks,
+                        total_tokens=total_toks,
+                    )
+                mapped = map_citations_from_chunks(llm_resp.structured.claims, retrieved_chunks)
+                safe_answer = " ".join(
+                    c.text.strip() for c in llm_resp.structured.claims if c.text.strip()
+                )
                 return GenerationResult(
-                    answer=llm_resp.structured.answer,
+                    answer=safe_answer,
                     citations=mapped,
                     claims=llm_resp.structured.claims,
-                    abstained=llm_resp.structured.abstained,
+                    abstained=False,
                     missing_info=llm_resp.structured.missing_info,
                     confidence=llm_resp.structured.confidence,
                     used_fallback=False,

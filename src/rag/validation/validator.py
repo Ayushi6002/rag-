@@ -134,6 +134,10 @@ class ResponseValidator:
             )
 
         for idx, claim in enumerate(answer.claims, 1):
+            if not WORD_RE.search(claim.text):
+                unsupported_claims.append(f"claim_{idx}: empty or punctuation-only")
+                errors.append(f"Claim #{idx} has no substantive text.")
+                continue
             if not claim.chunk_ids:
                 unsupported_claims.append(f"claim_{idx}: missing chunk_id")
                 errors.append(f"Claim #{idx} has no cited chunk_id.")
@@ -210,8 +214,24 @@ class ResponseValidator:
                                         f"match {lhs} = {expected:.4g}."
                                     )
                                 else:
-                                    allowed_answer_numbers.update(claim_nums)
-                                    allowed_answer_numbers.update(rhs_nums)
+                                    calc_allowed = (
+                                        cited_numbers | allowed_answer_numbers | set(lhs_nums)
+                                    )
+                                    extra_nums = [
+                                        cn
+                                        for cn in claim_nums
+                                        if cn not in calc_allowed
+                                        and abs(expected - _to_float(cn)) > tol
+                                    ]
+                                    if extra_nums:
+                                        ungrounded_numbers.extend(extra_nums)
+                                        errors.append(
+                                            f"Calculation claim #{idx} contains ungrounded "
+                                            f"number(s): {extra_nums}"
+                                        )
+                                    else:
+                                        allowed_answer_numbers.update(claim_nums)
+                                        allowed_answer_numbers.update(rhs_nums)
                 else:
                     claim_allowed = cited_numbers | allowed_answer_numbers
                     missing_nums = [n for n in claim_nums if n not in claim_allowed]
@@ -244,16 +264,6 @@ class ResponseValidator:
                 for si in sem_issues:
                     unsupported_claims.append(f"claim_{idx}: {si}")
                     errors.append(f"Claim #{idx} failed semantic support check: {si}")
-
-        if self.config.enforce_numeric_grounding and not answer.abstained:
-            ans_nums = _extract_numbers(answer.answer)
-            missing_ans_nums = [n for n in ans_nums if n not in allowed_answer_numbers]
-            if missing_ans_nums:
-                ungrounded_numbers.extend(missing_ans_nums)
-                errors.append(
-                    f"Final answer contains ungrounded number(s) not in cited chunks: "
-                    f"{missing_ans_nums}"
-                )
 
         if self.config.enforce_numeric_grounding and not answer.abstained:
             ans_nums = _extract_numbers(answer.answer)

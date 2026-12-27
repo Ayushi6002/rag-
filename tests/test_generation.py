@@ -786,6 +786,98 @@ def test_semantic_polarity_still_rejects_real_mismatches(claim: str, source: str
     issues = check_semantic_support(claim, source)
     assert any("polarity/negation mismatch" in i for i in issues)
 
+
+def test_abstention_bypass_returns_fallback_without_claims_or_citations() -> None:
+    src = _chunk("cid-abs", "doc_1", 1, "Users saved 2.2 hours per week.")
+    bad_abs = GeneratedAnswerSchema(
+        answer="Users saved 40 hours per week",
+        claims=[Claim(text="Users saved 2.2 hours per week.", chunk_ids=["cid-abs"])],
+        confidence=0.9,
+        abstained=True,
+        missing_info=["exact team size"],
+    )
+    gen = RAGGenerator(
+        provider=MockLLMProvider(responses=[bad_abs]),
+        generation_config=GenerationConfig(max_retries=1),
+        validation_config=ValidationConfig(),
+    )
+    res = gen.generate_answer("How many hours?", [src])
+    assert res.abstained is True
+    assert res.answer == "I don't know based on the documents."
+    assert res.citations == []
+    assert res.missing_info == ["exact team size"]
+
+
+def test_calculation_claim_rejects_extra_ungrounded_number() -> None:
+    from rag.validation.validator import ResponseValidator
+
+    validator = ResponseValidator(ValidationConfig())
+    src = _chunk("cid-calc", "doc_1", 1, "Users saved 2.2 hours per week.")
+    loophole = GeneratedAnswerSchema(
+        answer="saved 4.4 hours and 999 percent",
+        claims=[
+            Claim(
+                text="saved 4.4 hours and 999 percent",
+                chunk_ids=["cid-calc"],
+                is_calculation=True,
+                calculation_note="2.2 + 2.2 = 4.4",
+            )
+        ],
+        confidence=0.9,
+        abstained=False,
+    )
+    res = validator.validate(loophole, [src])
+    assert res.is_valid is False
+    assert "999" in res.ungrounded_numbers
+
+
+def test_non_abstained_answer_is_built_only_from_validated_claims() -> None:
+    src = _chunk("cid-unrel", "doc_1", 1, "Users saved 2.2 hours per week.")
+    sneaky = GeneratedAnswerSchema(
+        answer="Generative AI caused mass layoffs",
+        claims=[Claim(text="Users saved 2.2 hours per week.", chunk_ids=["cid-unrel"])],
+        confidence=0.9,
+        abstained=False,
+        missing_info=["layoff data"],
+    )
+    gen = RAGGenerator(
+        provider=MockLLMProvider(responses=[sneaky]),
+        generation_config=GenerationConfig(max_retries=1),
+        validation_config=ValidationConfig(),
+    )
+    res = gen.generate_answer("Did AI cause layoffs?", [src])
+    assert "mass layoffs" not in res.answer
+    assert "2.2 hours per week" in res.answer
+    assert res.missing_info == ["layoff data"]
+
+
+def test_blank_or_punctuation_only_claim_fails_validation() -> None:
+    from rag.validation.validator import ResponseValidator
+
+    validator = ResponseValidator(ValidationConfig())
+    src = _chunk("cid-blank", "doc_1", 1, "Users saved 2.2 hours per week.")
+
+    only_punct = GeneratedAnswerSchema(
+        answer="...",
+        claims=[Claim(text="...", chunk_ids=["cid-blank"])],
+        confidence=0.9,
+        abstained=False,
+    )
+    res1 = validator.validate(only_punct, [src])
+    assert res1.is_valid is False
+
+    mixed = GeneratedAnswerSchema(
+        answer="Users saved 2.2 hours per week.",
+        claims=[
+            Claim(text="   --- ", chunk_ids=["cid-blank"]),
+            Claim(text="Users saved 2.2 hours per week.", chunk_ids=["cid-blank"]),
+        ],
+        confidence=0.9,
+        abstained=False,
+    )
+    res2 = validator.validate(mixed, [src])
+    assert res2.is_valid is False
+
 def test_cap_exhausted_on_validation_failure_returns_validation_rejection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
