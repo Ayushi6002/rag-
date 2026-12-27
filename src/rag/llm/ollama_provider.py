@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import socket
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -69,6 +71,18 @@ def _parse_answer(text: str) -> GeneratedAnswerSchema:
     if start == -1 or end <= start:
         raise ValueError("no JSON object in model output")
     return GeneratedAnswerSchema.model_validate(safe_json_loads(cleaned[start : end + 1]))
+
+
+def _classify_network_error(exc: Exception) -> str:
+    """Return a safe failure reason (DNS, SSL, timeout, connection) without URLs or keys."""
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, socket.gaierror):
+        return "dns_error"
+    if isinstance(reason, ssl.SSLError):
+        return "ssl_error"
+    if isinstance(reason, (TimeoutError, socket.timeout)) or isinstance(exc, TimeoutError):
+        return "timeout"
+    return f"connection_error ({type(reason).__name__})"
 
 
 class OllamaProvider:
@@ -142,7 +156,7 @@ class OllamaProvider:
                 if exc.code not in {429, 500, 502, 503, 504}:
                     break
             except (urllib.error.URLError, TimeoutError, OSError) as exc:
-                error = f"unavailable or timeout ({type(exc).__name__})"
+                error = _classify_network_error(exc)
                 logger.error("Ollama API %s", error)
             except ValueError as exc:
                 error = f"invalid model output ({type(exc).__name__})"

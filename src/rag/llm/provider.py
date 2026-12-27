@@ -80,5 +80,6 @@ def build_llm_provider(settings: Settings) -> LLMProvider:
             url=settings.env.ollama_url,
             temperature=settings.llm.temperature,
             max_output_tokens=settings.llm.max_output_tokens,
+            timeout_seconds=settings.llm.timeout_seconds,
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {provider!r}")
