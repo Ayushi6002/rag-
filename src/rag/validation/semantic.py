@@ -141,13 +141,22 @@ def check_semantic_support(
     if not claim_toks:
         return issues
 
-    # 1. Polarity / negation mismatch check against best-matching data row or prose sentence.
-    scored_all = sorted(
-        ((len(claim_toks & _tokens(u)) / len(claim_toks), u) for u in all_units),
-        key=lambda item: item[0],
-        reverse=True,
-    )
-    best_all_ov, best_all_unit = scored_all[0]
+    # 1. Polarity / negation mismatch check: split long units into sentences so an unrelated
+    # negation in a flattened table cell doesn't taint a positive sentence, preferring sentences
+    # that contain the claim's numbers.
+    claim_nums = _numbers(claim_text)
+    polarity_units: list[str] = []
+    for u in all_units:
+        parts = [s.strip() for s in re.split(r"(?<=[.!?])\s+", u.strip()) if s.strip()]
+        polarity_units.extend(parts if parts else [u])
+
+    def _polarity_score(u: str) -> tuple[int, float]:
+        ov = len(claim_toks & _tokens(u)) / len(claim_toks)
+        has_num = 1 if (claim_nums and any(n in _numbers(u) for n in claim_nums)) else 0
+        return (has_num, ov)
+
+    best_all_unit = max(polarity_units, key=_polarity_score)
+    _, best_all_ov = _polarity_score(best_all_unit)
     claim_neg = has_negation(claim_text)
     source_neg = has_negation(best_all_unit)
     if claim_neg != source_neg and best_all_ov >= 0.30:
@@ -159,7 +168,6 @@ def check_semantic_support(
     if is_calculation:
         return issues
 
-    claim_nums = _numbers(claim_text)
     if not claim_nums:
         return issues
 

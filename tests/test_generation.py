@@ -741,6 +741,51 @@ def test_validator_calculation_and_answer_number_grounding() -> None:
     res_yr = validator.validate(yr_ans, yr_chunks, query="What was adoption in 2024?")
     assert res_yr.is_valid is True
 
+
+def test_semantic_polarity_ignores_unrelated_negation_in_long_table_cell() -> None:
+    from rag.validation.semantic import check_semantic_support
+
+    long_cell = (
+        "| Summary | "
+        "Widget production reached 420 units in 2024 across all plants. "
+        "However, legacy lines did not meet the earlier target. "
+        "Further expansion is planned next year. |"
+    )
+    issues = check_semantic_support("Widget production reached 420 units in 2024.", long_cell)
+    assert issues == []
+
+
+@pytest.mark.parametrize(
+    ("claim", "source"),
+    [
+        # Prose: positive claim vs negated source
+        (
+            "Widget production reached 420 units in 2024.",
+            "Widget production did not reach 420 units in 2024.",
+        ),
+        # Prose: negated claim vs positive source
+        (
+            "Widget production did not reach 420 units in 2024.",
+            "Widget production reached 420 units in 2024.",
+        ),
+        # Table cell: positive claim vs negated source
+        (
+            "Widget production reached 420 units in 2024.",
+            "| Summary | Widget production did not reach 420 units in 2024. |",
+        ),
+        # Table cell: negated claim vs positive source
+        (
+            "Widget production did not reach 420 units in 2024.",
+            "| Summary | Widget production reached 420 units in 2024. |",
+        ),
+    ],
+)
+def test_semantic_polarity_still_rejects_real_mismatches(claim: str, source: str) -> None:
+    from rag.validation.semantic import check_semantic_support
+
+    issues = check_semantic_support(claim, source)
+    assert any("polarity/negation mismatch" in i for i in issues)
+
 def test_cap_exhausted_on_validation_failure_returns_validation_rejection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
