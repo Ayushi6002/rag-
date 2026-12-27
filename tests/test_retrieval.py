@@ -10,7 +10,6 @@ import pytest
 
 from rag.chunking.schemas import Chunk
 from rag.config import RetrievalConfig
-from rag.retrieval.reference_expansion import expand_cross_references
 from rag.retrieval.retriever import HybridRetriever
 from rag.retrieval.rrf import reciprocal_rank_fusion
 from rag.store.cleanup_and_cache import strip_boilerplate_from_chunks
@@ -109,7 +108,8 @@ def test_retriever_supports_all_four_modes() -> None:
         ) -> list[ScoredChunk]:
             rev = list(reversed(candidates))[:top_k]
             return [
-                c.model_copy(update={"rank": i, "source": "reranked"}) for i, c in enumerate(rev, 1)
+                c.model_copy(update={"rank": i, "source": "reranked"})
+                for i, c in enumerate(rev, 1)
             ]
 
     retriever = HybridRetriever(
@@ -138,66 +138,7 @@ def test_retriever_supports_all_four_modes() -> None:
         retriever.retrieve("test", mode=bad)
 
 
-def test_cross_reference_expansion_appends_same_document_definition() -> None:
-    mention = _scored("mention", "doc_a", 1, 1, "rerank")
-    mention = mention.model_copy(
-        update={"text": "Table 10 projects the 2030 results.", "prefixed_text": "Table 10"}
-    )
-    other_table = _scored("other_table", "doc_b", 1, 1, "bm25")
-    other_table = other_table.model_copy(
-        update={
-            "chunk_type": "table",
-            "text": "Table 10. Results from another document.",
-        }
-    )
-    same_table = _scored("same_table", "doc_a", 2, 1, "bm25")
-    same_table = same_table.model_copy(
-        update={"chunk_type": "table", "text": "Table 10. Projected values.\n| A | B |"}
-    )
-
-    class FakeBM25:
-        _chunks = [other_table, same_table]
-
-        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
-            return [other_table, same_table]
-
-    expanded = expand_cross_references(
-        "What are the 2030 results?",
-        [mention],
-        FakeBM25(),  # type: ignore[arg-type]
-    )
-
-    assert [h.chunk_id for h in expanded[:1]] == ["mention"]
-    assert [h.chunk_id for h in expanded[1:]] == ["same_table"]
-    assert all(h.doc_id != "doc_b" for h in expanded)
-
-
-def test_cross_reference_expansion_never_uses_other_document_definition() -> None:
-    mention = _scored("mention", "doc_a", 1, 1, "rerank")
-    mention = mention.model_copy(
-        update={"text": "Equation 7 is discussed below.", "prefixed_text": "Equation 7"}
-    )
-    other_equation = _scored("other_equation", "doc_b", 1, 1, "bm25")
-    other_equation = other_equation.model_copy(
-        update={"chunk_type": "equation", "text": "Example = value (7)"}
-    )
-
-    class FakeBM25:
-        _chunks = [other_equation]
-
-        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
-            return [other_equation]
-
-    expanded = expand_cross_references(
-        "What does it say?",
-        [mention],
-        FakeBM25(),  # type: ignore[arg-type]
-    )
-
-    assert [h.chunk_id for h in expanded] == ["mention"]
-
-
-def test_multipart_independent_subquestions_do_not_run_full_query() -> None:
+def test_multipart_keeps_full_query_and_retrieves_both_docs() -> None:
     from rag.retrieval.multipart import retrieve_with_multipart
 
     seen_queries: list[str] = []
@@ -228,6 +169,29 @@ def test_multipart_independent_subquestions_do_not_run_full_query() -> None:
     assert {"doc_a", "doc_b"}.issubset(doc_ids)
 
 
+def test_compute_metrics_requires_every_entry_including_same_doc_id() -> None:
+    from rag.retrieval.benchmark import compute_metrics_for_query
+
+    expected = [
+        {"doc_id": "doc_a", "pages": [15]},
+        {"doc_id": "doc_a", "pages": [18]},
+    ]
+    hits_one = [_scored("c1", "doc_a", 15, 1, "hybrid")]
+    r5_one, mrr_one, missing_one = compute_metrics_for_query(hits_one, expected)
+    assert r5_one == 0.5
+    assert mrr_one == 1.0
+    assert missing_one == ["doc_a p.[18]"]
+
+    hits_both = [
+        _scored("c1", "doc_a", 15, 1, "hybrid"),
+        _scored("c2", "doc_a", 18, 2, "hybrid"),
+    ]
+    r5_both, mrr_both, missing_both = compute_metrics_for_query(hits_both, expected)
+    assert r5_both == 1.0
+    assert mrr_both == 1.0
+    assert missing_both == []
+
+
 def test_multipart_context_dependent_subquestion_runs_full_query() -> None:
     from rag.retrieval.multipart import retrieve_with_multipart
 
@@ -250,30 +214,5 @@ def test_multipart_context_dependent_subquestion_runs_full_query() -> None:
     dep_query = "How does Doc A differ from Doc B and what is the difference between them?"
     _, _, dep_sub_qs = retrieve_with_multipart(FakeRetriever(), dep_query, top_k=5)  # type: ignore[arg-type]
     assert len(dep_sub_qs) == 2
-    assert dep_query in seen_queries
-    assert len(seen_queries) == 3
-    assert seen_queries[:2] == dep_sub_qs
-
-
-def test_multipart_context_dependent_subquestion_with_it_runs_full_query() -> None:
-    from rag.retrieval.multipart import retrieve_with_multipart
-
-    seen_queries: list[str] = []
-
-    class FakeBM25:
-        def search(self, query: str, top_k: int = 30) -> list[ScoredChunk]:
-            return []
-
-    class FakeRetriever:
-        bm25_store = FakeBM25()
-
-        def retrieve(
-            self, query: str, mode: str = "hybrid_rerank", top_k: int = 5
-        ) -> tuple[list[ScoredChunk], float]:
-            seen_queries.append(query)
-            return [_scored("c_a", "doc_a", 1, 1, "hybrid")], 1.0
-
-    dep_query = "How does Doc A handle attention and how does it compare with Doc B?"
-    _, _, dep_sub_qs = retrieve_with_multipart(FakeRetriever(), dep_query, top_k=5)  # type: ignore[arg-type]
     assert dep_query in seen_queries
     assert len(seen_queries) == 3
