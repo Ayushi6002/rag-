@@ -878,6 +878,48 @@ def test_blank_or_punctuation_only_claim_fails_validation() -> None:
     res2 = validator.validate(mixed, [src])
     assert res2.is_valid is False
 
+
+def test_all_caps_claim_passes_substantive_text_check() -> None:
+    from rag.validation.validator import ResponseValidator
+
+    validator = ResponseValidator(ValidationConfig())
+    src = _chunk("cid-caps", "doc_1", 1, "BERT is a bidirectional transformer.")
+    ans = GeneratedAnswerSchema(
+        answer="BERT.",
+        claims=[Claim(text="BERT.", chunk_ids=["cid-caps"])],
+        confidence=0.9,
+        abstained=False,
+    )
+    assert validator.validate(ans, [src]).is_valid is True
+
+
+def test_calculation_note_extra_rhs_number_does_not_leak_to_later_claim() -> None:
+    from rag.validation.validator import ResponseValidator
+
+    validator = ResponseValidator(ValidationConfig())
+    src = _chunk("cid-leak", "doc_1", 1, "Users saved 2.2 hours per week.")
+    ans = GeneratedAnswerSchema(
+        answer="Users saved 4.4 hours. Also 999.",
+        claims=[
+            Claim(
+                text="Users saved 4.4 hours.",
+                chunk_ids=["cid-leak"],
+                is_calculation=True,
+                calculation_note="2.2 + 2.2 = 4.4 (999)",
+            ),
+            Claim(
+                text="Also 999.",
+                chunk_ids=["cid-leak"],
+                is_calculation=False,
+            ),
+        ],
+        confidence=0.9,
+        abstained=False,
+    )
+    res = validator.validate(ans, [src])
+    assert res.is_valid is False
+    assert "999" in res.ungrounded_numbers
+
 def test_cap_exhausted_on_validation_failure_returns_validation_rejection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

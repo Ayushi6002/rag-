@@ -134,7 +134,7 @@ class ResponseValidator:
             )
 
         for idx, claim in enumerate(answer.claims, 1):
-            if not WORD_RE.search(claim.text):
+            if not WORD_RE.search(claim.text.lower()):
                 unsupported_claims.append(f"claim_{idx}: empty or punctuation-only")
                 errors.append(f"Claim #{idx} has no substantive text.")
                 continue
@@ -231,7 +231,8 @@ class ResponseValidator:
                                         )
                                     else:
                                         allowed_answer_numbers.update(claim_nums)
-                                        allowed_answer_numbers.update(rhs_nums)
+                                        if rhs_nums:
+                                            allowed_answer_numbers.add(rhs_nums[0])
                 else:
                     claim_allowed = cited_numbers | allowed_answer_numbers
                     missing_nums = [n for n in claim_nums if n not in claim_allowed]
