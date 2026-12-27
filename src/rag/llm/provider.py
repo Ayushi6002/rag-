@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
 from rag.config import Settings
 from rag.llm.schemas import LLMResponse
@@ -20,9 +20,14 @@ class LLMProvider(Protocol):
         system_prompt: str,
         user_prompt: str,
         *,
-        call_counter: object | None = None,
+        call_counter: Any = None,
     ) -> LLMResponse:
-        """Generate a structured, schema-validated answer."""
+        """Generate a structured, schema-validated answer.
+
+        ``call_counter`` is provider-specific (each provider defines its own
+        per-question call-budget type), so the protocol accepts ``Any`` here;
+        providers narrow it to their own counter class.
+        """
         ...
 
 
@@ -75,5 +80,5 @@ def build_llm_provider(settings: Settings) -> LLMProvider:
             url=settings.env.ollama_url,
             temperature=settings.llm.temperature,
             max_output_tokens=settings.llm.max_output_tokens,
-            )
+        )
     raise ValueError(f"Unsupported LLM_PROVIDER: {provider!r}")

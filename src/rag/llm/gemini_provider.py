@@ -251,8 +251,8 @@ class GeminiProvider:
                 code = getattr(exc, "code", None)
                 status = getattr(exc, "status", None)
                 safe_msg = redact_secrets(str(exc), self._api_key_for_redaction)
-                response = getattr(exc, "response", None)
-                response_headers = getattr(response, "headers", None)
+                error_response = getattr(exc, "response", None)
+                response_headers = getattr(error_response, "headers", None)
                 headers = (
                     {
                         str(k): str(v)
