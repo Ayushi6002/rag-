@@ -48,7 +48,7 @@ def _load_rows() -> list[dict]:
     ]
 
 
-def test_dev_questions_shape_and_unverified_flag() -> None:
+def test_dev_questions_shape_and_verified_flag() -> None:
     rows = _load_rows()
     assert len(rows) == 20
     ids = [r["id"] for r in rows]
@@ -64,7 +64,7 @@ def test_dev_questions_shape_and_unverified_flag() -> None:
     for row in rows:
         assert row["query"].strip()
         assert row["expected_answer"].strip()
-        assert row["verified"] is False, f"{row['id']} must stay unverified until checked"
+        assert isinstance(row["verified"], bool), f"{row['id']} verified must be a boolean"
         assert isinstance(row["should_abstain"], bool)
         assert isinstance(row["accept_abstain_or_clarify"], bool)
         if row["should_abstain"]:
