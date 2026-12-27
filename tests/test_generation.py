@@ -602,6 +602,7 @@ def test_system_prompt_requests_plain_text_formulas() -> None:
     prompt = build_system_prompt()
     assert "plain text" in prompt.lower()
     assert "latex" in prompt.lower()
+    assert "exact metric asked" in prompt.lower()
 
 
 def test_generator_logs_timing(caplog: object) -> None:
