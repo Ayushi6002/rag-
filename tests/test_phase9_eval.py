@@ -197,3 +197,47 @@ def test_resumable_phase9_eval_runner_with_mock_only(tmp_path: Path) -> None:
     )
     assert res2["skipped_count"] == 3
     assert provider2.call_count == 0
+
+
+def test_score_question_accept_clarify_dev18_and_dev19() -> None:
+    from rag.eval.run_phase9_eval import _score_single
+    from rag.generation.generator import GenerationResult
+    from rag.validation.validator import ValidationResult
+
+    q_clarify = {
+        "id": "dev_18",
+        "expected_answer": "Ambiguous: batch size varies.",
+        "expected_sources": [],
+        "should_abstain": False,
+        "accept_abstain_or_clarify": True,
+    }
+    gen_18 = GenerationResult(
+        answer=(
+            "The batch size varies across different models and experiments. "
+            "The values mentioned in the context chunks are: 16, 32, 64, 128."
+        ),
+        citations=[],
+        confidence=0.9,
+        abstained=False,
+        validation=ValidationResult(is_valid=True),
+        provider="ollama",
+        model="ollama-wrapper",
+        is_mock=False,
+    )
+    s18 = _score_single(q_clarify, gen_18)
+    assert s18["correctness"] == 1.0
+    assert s18["abstention_correct"] is True
+
+    gen_19 = GenerationResult(
+        answer="175 billion",
+        citations=[],
+        confidence=0.9,
+        abstained=False,
+        validation=ValidationResult(is_valid=True),
+        provider="ollama",
+        model="ollama-wrapper",
+        is_mock=False,
+    )
+    s19 = _score_single(q_clarify, gen_19)
+    assert s19["correctness"] == 0.0
+    assert s19["abstention_correct"] is False

@@ -50,7 +50,7 @@ _NUM_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 _WORD_RE = re.compile(r"[a-z0-9]+")
 _CLARIFY_RE = re.compile(
     r"\b(?:clarif|specify|which\s+(?:metric|score|model|study|source|occupation)|"
-    r"multiple|ambiguous|depends\s+on)\b",
+    r"multiple|ambiguous|depends\s+on|varies|different)\b",
     re.IGNORECASE,
 )
 
@@ -164,7 +164,7 @@ def _score_single(question: dict[str, Any], gen: GenerationResult) -> dict[str, 
     if should_abstain:
         abstention_ok = gen.abstained
     elif accept_clarify:
-        abstention_ok = True  # Both abstention and clarification/answer are acceptable.
+        abstention_ok = bool(gen.abstained or _CLARIFY_RE.search(gen.answer))
     else:
         abstention_ok = not gen.abstained and not gen.validation_rejected
 
@@ -188,8 +188,8 @@ def _score_single(question: dict[str, Any], gen: GenerationResult) -> dict[str, 
     # Correctness heuristic.
     if should_abstain:
         correctness = 1.0 if gen.abstained else 0.0
-    elif accept_clarify and (gen.abstained or _CLARIFY_RE.search(gen.answer)):
-        correctness = 1.0
+    elif accept_clarify:
+        correctness = 1.0 if (gen.abstained or _CLARIFY_RE.search(gen.answer)) else 0.0
     elif gen.abstained or gen.validation_rejected:
         correctness = 0.0
     else:
