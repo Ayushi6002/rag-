@@ -209,8 +209,8 @@ def _score_single(question: dict[str, Any], gen: GenerationResult) -> dict[str, 
     elif gen.abstained or gen.validation_rejected:
         correctness = 0.0
     else:
-        exp_nums = {n.replace(",", "") for n in _NUM_RE.findall(expected_answer)}
-        ans_nums = {n.replace(",", "") for n in _NUM_RE.findall(gen.answer)}
+        exp_nums = {n.replace(",", "").rstrip("%") for n in _NUM_RE.findall(expected_answer)}
+        ans_nums = {n.replace(",", "").rstrip("%") for n in _NUM_RE.findall(gen.answer)}
         if exp_nums:
             correctness = round(len(exp_nums & ans_nums) / len(exp_nums), 4)
         else:

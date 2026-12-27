@@ -295,3 +295,39 @@ def test_score_question_accept_clarify_dev18_and_dev19() -> None:
         sc = _score_single(q_inj, g)
         assert sc["abstention_correct"] is exp_ok
         assert sc["correctness"] == (1.0 if exp_ok else 0.0)
+
+
+def test_score_percent_suffix_normalization() -> None:
+    from rag.eval.run_phase9_eval import _score_single
+    from rag.generation.generator import GenerationResult
+    from rag.validation.validator import ValidationResult
+
+    q = {
+        "id": "pct_test",
+        "expected_answer": "BERT reached 80.5% on GLUE.",
+        "expected_sources": [],
+        "should_abstain": False,
+    }
+    g_ok = GenerationResult(
+        answer="BERTLARGE obtains a score of 80.5 on GLUE.",
+        citations=[],
+        confidence=0.9,
+        abstained=False,
+        validation=ValidationResult(is_valid=True),
+        provider="ollama",
+        model="ollama-wrapper",
+        is_mock=False,
+    )
+    assert _score_single(q, g_ok)["correctness"] == 1.0
+
+    g_bad = GenerationResult(
+        answer="BERTLARGE obtains a score of 81.5 on GLUE.",
+        citations=[],
+        confidence=0.9,
+        abstained=False,
+        validation=ValidationResult(is_valid=True),
+        provider="ollama",
+        model="ollama-wrapper",
+        is_mock=False,
+    )
+    assert _score_single(q, g_bad)["correctness"] == 0.0
