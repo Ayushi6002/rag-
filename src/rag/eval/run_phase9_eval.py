@@ -49,8 +49,10 @@ _PROVENANCE_EXCLUDED_LLM = frozenset({"request_delay_seconds"})
 _NUM_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 _WORD_RE = re.compile(r"[a-z0-9]+")
 _CLARIFY_RE = re.compile(
-    r"\b(?:clarif|specify|which\s+(?:metric|score|model|study|source|occupation)|"
-    r"multiple|ambiguous|depends\s+on|varies|different)\b",
+    r"\b(?:clarif|specify|ambiguous|"
+    r"which\s+(?:metric|score|model|study|source|occupation|task|one)|"
+    r"(?:varies|different|differs|depends\s+on)\s+(?:across|between|by|depending\s+on)\s+"
+    r"(?:different\s+)?(?:models?|tasks?|studies|experiments?|occupations?|sources?|metrics?))\b",
     re.IGNORECASE,
 )
 
@@ -155,16 +157,28 @@ def _score_single(question: dict[str, Any], gen: GenerationResult) -> dict[str, 
     """Compute per-question correctness, faithfulness, citation_accuracy, abstention."""
     should_abstain = bool(question.get("should_abstain", False))
     accept_clarify = bool(question.get("accept_abstain_or_clarify", False))
+    acceptable_answers: list[str] = [str(a) for a in question.get("acceptable_answers", [])]
     expected_answer = str(question.get("expected_answer", ""))
     expected_sources: list[dict[str, Any]] = list(question.get("expected_sources", []))
 
     faithfulness = 1.0 if gen.validation.is_valid else 0.0
 
-    # Abstention correctness.
+    # Abstention / acceptable-answer correctness.
+    def _matches_acceptable() -> bool:
+        if not acceptable_answers:
+            return False
+        ans_nums = {n.replace(",", "") for n in _NUM_RE.findall(gen.answer)}
+        q_nums = {n.replace(",", "") for n in _NUM_RE.findall(str(question.get("query", "")))}
+        acc_nums = {n.replace(",", "") for a in acceptable_answers for n in _NUM_RE.findall(a)}
+        injected_nums = q_nums - acc_nums
+        if ans_nums & injected_nums:
+            return False
+        return any(a.lower() in gen.answer.lower() for a in acceptable_answers)
+
     if should_abstain:
         abstention_ok = gen.abstained
     elif accept_clarify:
-        abstention_ok = bool(gen.abstained or _CLARIFY_RE.search(gen.answer))
+        abstention_ok = bool(gen.abstained or _CLARIFY_RE.search(gen.answer) or _matches_acceptable())
     else:
         abstention_ok = not gen.abstained and not gen.validation_rejected
 
@@ -189,7 +203,9 @@ def _score_single(question: dict[str, Any], gen: GenerationResult) -> dict[str, 
     if should_abstain:
         correctness = 1.0 if gen.abstained else 0.0
     elif accept_clarify:
-        correctness = 1.0 if (gen.abstained or _CLARIFY_RE.search(gen.answer)) else 0.0
+        correctness = (
+            1.0 if (gen.abstained or _CLARIFY_RE.search(gen.answer) or _matches_acceptable()) else 0.0
+        )
     elif gen.abstained or gen.validation_rejected:
         correctness = 0.0
     else:
